@@ -74,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.example.salary.data.DayEarning
 import ru.example.salary.data.Employee
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
@@ -113,7 +114,7 @@ private val DesignLight = lightColorScheme(
     error = Color(0xFFB3261E),
 )
 
-private enum class Screen { MAIN, SETTINGS, PREMIUMS }
+private enum class Screen { MAIN, SETTINGS, PREMIUMS, DAY }
 
 private const val SWIPE_THRESHOLD_PX = 120f
 
@@ -241,6 +242,9 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
         screenName = target.name
     }
 
+    // Дата выбранного дня для экрана «День» (строкой, чтобы сохранялась при повороте).
+    var dayIso by rememberSaveable { mutableStateOf<String?>(null) }
+
     // Без сохранённой ссылки сразу открываем настройки.
     LaunchedEffect(Unit) {
         if (state.link.isBlank()) go(Screen.SETTINGS)
@@ -255,6 +259,10 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
             vm = vm,
             onOpenPremiums = { go(Screen.PREMIUMS) },
             onOpenSettings = { go(Screen.SETTINGS) },
+            onOpenDay = { date ->
+                dayIso = date.toString()
+                go(Screen.DAY)
+            },
         )
         Screen.SETTINGS -> SettingsScreen(state = state, vm = vm, onBack = { go(Screen.MAIN) })
         Screen.PREMIUMS -> {
@@ -267,7 +275,22 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
                     vm = vm,
                     onOpenPremiums = {},
                     onOpenSettings = { go(Screen.SETTINGS) },
+                    onOpenDay = {},
                 )
+            }
+        }
+        Screen.DAY -> {
+            val date = dayIso?.let { LocalDate.parse(it) }
+            if (date != null && state.selected != null) {
+                DayScreen(
+                    date = date,
+                    amount = state.earnings.find { it.date == date }?.amount,
+                    note = state.earnings.find { it.date == date }?.note,
+                    premiums = vm.dayPremiums(date),
+                    onBack = { go(Screen.MAIN) },
+                )
+            } else {
+                go(Screen.MAIN)
             }
         }
     }
@@ -280,6 +303,7 @@ private fun MainScreen(
     vm: MainViewModel,
     onOpenPremiums: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -332,6 +356,7 @@ private fun MainScreen(
                     earnings = state.earnings,
                     dataTime = state.dataTime,
                     onOpenPremiums = onOpenPremiums,
+                    onOpenDay = onOpenDay,
                     onBack = vm::clearSelection,
                 )
             }
@@ -718,15 +743,13 @@ private fun ColumnScope.EmployeeDetails(
     earnings: List<DayEarning>,
     dataTime: Long?,
     onOpenPremiums: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
     onBack: () -> Unit,
 ) {
     // Сравнение дней: среднее и отклонение каждого дня от него.
     val worked = earnings.filter { it.amount != null }
     val average = worked.mapNotNull { it.amount }.average().takeIf { worked.isNotEmpty() }
     val maxAbs = worked.maxOfOrNull { abs(it.amount ?: 0.0) } ?: 0.0
-    // Выбранный день (дата в виде строки, чтобы сохранялась при повороте экрана).
-    var selectedDay by rememberSaveable { mutableStateOf<String?>(null) }
-    val ranked = worked.sortedByDescending { it.amount ?: 0.0 }
 
     LazyColumn(
         modifier = Modifier.weight(1f),
@@ -845,30 +868,13 @@ private fun ColumnScope.EmployeeDetails(
             }
         }
 
-        earnings.find { it.date.toString() == selectedDay }?.let { chosen ->
-            item {
-                DayDetailCard(
-                    day = chosen,
-                    average = average,
-                    rank = ranked.indexOfFirst { it.date == chosen.date }.takeIf { it >= 0 }?.plus(1),
-                    total = worked.size,
-                    onClose = { selectedDay = null },
-                )
-            }
-        }
-
         items(earnings, key = { it.date.toString() }) { day ->
             val amount = day.amount
-            val isSelected = day.date.toString() == selectedDay
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                    )
-                    .clickable { selectedDay = if (isSelected) null else day.date.toString() }
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .clickable { onOpenDay(day.date) }
+                    .padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
@@ -908,56 +914,68 @@ private fun ColumnScope.EmployeeDetails(
     }
 }
 
-/** Карточка выбранного дня: заработок, отклонение от среднего и место среди рабочих дней. */
+/** Экран дня: премии по категориям за этот день и общий заработок ниже. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DayDetailCard(
-    day: DayEarning,
-    average: Double?,
-    rank: Int?,
-    total: Int,
-    onClose: () -> Unit,
+private fun DayScreen(
+    date: LocalDate,
+    amount: Double?,
+    note: String?,
+    premiums: Map<String, Double>?,
+    onBack: () -> Unit,
 ) {
-    DesignCard(padding = 16.dp, verticalSpacing = 8.dp) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(date.format(DATE_FMT)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Назад")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .padding(16.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                // Свайп вправо — назад.
+                .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(day.date.format(DATE_FMT), style = MaterialTheme.typography.titleSmall)
-            TextButton(onClick = onClose) { Text("Закрыть") }
-        }
-        val amount = day.amount
-        if (amount == null) {
-            Text(
-                day.note ?: "За этот день заработка нет",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        } else {
-            Text(
-                amount.rub(),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            )
-            if (average != null) {
-                InfoRow("Среднее за период", average.rub())
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Отклонение от среднего", style = MaterialTheme.typography.bodyMedium)
-                    DiffBadge(amount - average)
+            Text("Премии за день", style = MaterialTheme.typography.titleMedium)
+            if (premiums == null) {
+                Text(
+                    "По категориям за этот день данных нет. Они сохраняются с этой версии приложения, начиная со следующего обновления.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                DesignCard {
+                    premiums.entries
+                        .sortedByDescending { it.value }
+                        .forEach { (name, diff) -> InfoRow(name, diff.signedRub()) }
                 }
             }
-            if (rank != null) {
-                InfoRow("Место среди дней", "$rank из $total")
-            }
-            day.note?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            Text("Заработок за день", style = MaterialTheme.typography.titleMedium)
+            DesignCard(padding = 20.dp, verticalSpacing = 8.dp) {
+                Text(
+                    amount?.rub() ?: "—",
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+                note?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
 }
+
+private fun Double.signedRub(): String = (if (this >= 0) "+" else "−") + abs(this).rub()
 
 /** Белая карточка с тонкой рамкой и скруглением, как в дизайне D. */
 @Composable

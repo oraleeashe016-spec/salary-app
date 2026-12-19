@@ -111,14 +111,40 @@ object SheetRepository {
  */
 class SnapshotStore(context: Context) {
     private val prefs = context.getSharedPreferences("salary_snapshots", Context.MODE_PRIVATE)
+    private val premiumPrefs = context.getSharedPreferences("premium_snapshots", Context.MODE_PRIVATE)
 
     fun save(date: LocalDate, employees: List<Employee>) {
         val root = load()
+        val premiumRoot = loadPremiums()
         for (e in employees) {
             val days = root.optJSONObject(e.name) ?: JSONObject().also { root.put(e.name, it) }
             days.put(date.toString(), e.currentPay)
+
+            val premiumDays = premiumRoot.optJSONObject(e.name) ?: JSONObject().also { premiumRoot.put(e.name, it) }
+            val categories = JSONObject()
+            e.premiums.forEach { categories.put(it.name, it.amount) }
+            premiumDays.put(date.toString(), categories)
         }
         prefs.edit().putString(KEY, root.toString()).apply()
+        premiumPrefs.edit().putString(KEY, premiumRoot.toString()).apply()
+    }
+
+    /** Премии по категориям за каждый сохранённый день. */
+    fun premiumHistory(name: String): Map<LocalDate, Map<String, Double>> {
+        val days = loadPremiums().optJSONObject(name) ?: return emptyMap()
+        val out = TreeMap<LocalDate, Map<String, Double>>()
+        days.keys().forEach { key ->
+            val categories = days.getJSONObject(key)
+            out[LocalDate.parse(key)] = categories.keys().asSequence()
+                .associateWith { categories.getDouble(it) }
+        }
+        return out
+    }
+
+    private fun loadPremiums(): JSONObject = try {
+        JSONObject(premiumPrefs.getString(KEY, "{}") ?: "{}")
+    } catch (e: Exception) {
+        JSONObject()
     }
 
     /** Снимки сотрудника, отсортированные по дате. */
@@ -161,4 +187,16 @@ fun dailyEarnings(history: Map<LocalDate, Double>): List<DayEarning> {
         }
     }
     return out.asReversed()
+}
+
+/**
+ * Премии по категориям за день: снимок дня минус снимок предыдущего дня того же месяца.
+ * В первый день месяца значения берутся как есть. Если снимка нет, возвращает null.
+ */
+fun dailyPremiums(history: Map<LocalDate, Map<String, Double>>, day: LocalDate): Map<String, Double>? {
+    val value = history[day] ?: return null
+    val prev = history.keys.lastOrNull { it.isBefore(day) && it.month == day.month && it.year == day.year }
+    if (prev == null) return if (day.dayOfMonth == 1) value else null
+    val before = history.getValue(prev)
+    return value.mapValues { (name, amount) -> amount - (before[name] ?: 0.0) }
 }

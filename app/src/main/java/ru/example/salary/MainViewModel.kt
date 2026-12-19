@@ -19,6 +19,8 @@ import ru.example.salary.data.EmployeeCache
 import ru.example.salary.data.SheetRepository
 import ru.example.salary.data.SnapshotStore
 import ru.example.salary.data.dailyEarnings
+import ru.example.salary.data.dailyPremiums
+import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -203,6 +205,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             it.copy(selected = employee, earnings = dailyEarnings(snapshots.history(employee.name)))
         }
         SalaryWidget.updateAll(getApplication())
+    }
+
+    /** Премии по категориям за день выбранного сотрудника, либо null, если снимка нет. */
+    fun dayPremiums(date: LocalDate): Map<String, Double>? {
+        val name = _state.value.selected?.name ?: return null
+        return dailyPremiums(snapshots.premiumHistory(name), date)
     }
 
     fun clearSelection() {
