@@ -50,6 +50,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -61,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -117,17 +119,81 @@ private fun Modifier.horizontalSwipe(onSwipeLeft: () -> Unit, onSwipeRight: () -
         )
     }
 
+/** Варианты оформления: первый цвет каждого списка — цвет по умолчанию (хранится как 0). */
+private val ACCENT_CHOICES = listOf(
+    0xFFE65100.toInt(), // оранжевый (по умолчанию)
+    0xFF1565C0.toInt(), // синий
+    0xFF2E7D32.toInt(), // зелёный
+    0xFF6A1B9A.toInt(), // фиолетовый
+    0xFFC62828.toInt(), // красный
+    0xFF00897B.toInt(), // бирюзовый
+)
+
+private val CARD_CHOICES = listOf(
+    0xFFFFFFFF.toInt(), // белый (по умолчанию)
+    0xFFFFF3E8.toInt(), // тёплый
+    0xFFF0F4FF.toInt(), // холодный
+    0xFFF1F8F1.toInt(), // мятный
+    0xFFF2F2F2.toInt(), // серый
+)
+
+private val TEXT_CHOICES = listOf(
+    0xFF21170F.toInt(), // тёмно-коричневый (по умолчанию)
+    0xFF000000.toInt(), // чёрный
+    0xFF3E2723.toInt(), // шоколадный
+    0xFF1A237E.toInt(), // тёмно-синий
+    0xFF1B5E20.toInt(), // тёмно-зелёный
+)
+
+/** Палитра Material 3 с учётом выбранных акцента, заливки блоков и цвета текста. */
+private fun appColorScheme(dark: Boolean, accent: Int, card: Int, text: Int): ColorScheme {
+    var scheme = if (dark) darkColorScheme() else DesignLight
+    if (accent != 0) {
+        val a = Color(accent)
+        scheme = scheme.copy(
+            primary = a,
+            primaryContainer = lerp(scheme.surface, a, 0.18f),
+            onPrimaryContainer = lerp(scheme.onSurface, a, 0.3f),
+            outline = lerp(scheme.surface, a, 0.25f),
+        )
+    }
+    if (card != 0) {
+        scheme = scheme.copy(
+            surface = Color(card),
+            surfaceVariant = Color(card),
+        )
+    }
+    if (text != 0) {
+        val t = Color(text)
+        scheme = scheme.copy(
+            onSurface = t,
+            onBackground = t,
+            onSurfaceVariant = t.copy(alpha = 0.7f),
+        )
+    }
+    return scheme
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            MaterialTheme(
-                colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else DesignLight,
-            ) {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    SalaryScreen()
-                }
-            }
+        setContent { SalaryRoot() }
+    }
+}
+
+@Composable
+private fun SalaryRoot(vm: MainViewModel = viewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val dark = when (state.themeMode) {
+        1 -> false
+        2 -> true
+        else -> isSystemInDarkTheme()
+    }
+    MaterialTheme(
+        colorScheme = appColorScheme(dark, state.accentColor, state.cardColor, state.textColor),
+    ) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            SalaryScreen(vm = vm)
         }
     }
 }
@@ -350,6 +416,74 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         vm.setNotifyNewData(enabled)
                     }
                 },
+            )
+
+            HorizontalDivider()
+
+            Text("Оформление", style = MaterialTheme.typography.titleMedium)
+            Text("Тема", style = MaterialTheme.typography.bodyMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                listOf("Системная", "Светлая", "Тёмная").forEachIndexed { index, label ->
+                    FilterChip(
+                        selected = state.themeMode == index,
+                        onClick = { vm.setThemeMode(index) },
+                        label = { Text(label) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            ColorRow(
+                title = "Акцент",
+                colors = ACCENT_CHOICES,
+                selected = state.accentColor,
+                onPick = vm::setAccentColor,
+            )
+            ColorRow(
+                title = "Заливка блоков",
+                colors = CARD_CHOICES,
+                selected = state.cardColor,
+                onPick = vm::setCardColor,
+            )
+            ColorRow(
+                title = "Цвет текста",
+                colors = TEXT_CHOICES,
+                selected = state.textColor,
+                onPick = vm::setTextColor,
+            )
+            TextButton(onClick = vm::resetAppearance) {
+                Text("Сбросить оформление")
+            }
+        }
+    }
+}
+
+/**
+ * Ряд цветных кружков. Первый цвет в [colors] — по умолчанию и сохраняется как 0.
+ */
+@Composable
+private fun ColorRow(title: String, colors: List<Int>, selected: Int, onPick: (Int) -> Unit) {
+    Text(title, style = MaterialTheme.typography.bodyMedium)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        colors.forEachIndexed { index, argb ->
+            val stored = if (index == 0) 0 else argb
+            val isSelected = selected == stored || (selected == 0 && index == 0)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(Color(argb), CircleShape)
+                    .border(
+                        width = if (isSelected) 3.dp else 1.dp,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.outline,
+                        shape = CircleShape,
+                    )
+                    .clickable { onPick(stored) },
             )
         }
     }

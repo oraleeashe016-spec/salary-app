@@ -39,6 +39,12 @@ data class UiState(
     val intervalHours: Int = 3,
     val notifyNewData: Boolean = true,
     val offlineMode: Boolean = true,
+    /** 0 — системная, 1 — светлая, 2 — тёмная. */
+    val themeMode: Int = 0,
+    /** Цвета ARGB; 0 — по умолчанию. */
+    val accentColor: Int = 0,
+    val cardColor: Int = 0,
+    val textColor: Int = 0,
 )
 
 fun Double.rub(): String = String.format(Locale.forLanguageTag("ru-RU"), "%,.0f ₽", this)
@@ -59,6 +65,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             intervalHours = settings.intervalHours,
             notifyNewData = settings.notifyNewData,
             offlineMode = settings.offlineMode,
+            themeMode = settings.themeMode,
+            accentColor = settings.accentColor,
+            cardColor = settings.cardColor,
+            textColor = settings.textColor,
         )
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -107,6 +117,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setOfflineMode(enabled: Boolean) {
         settings.offlineMode = enabled
         _state.update { it.copy(offlineMode = enabled) }
+    }
+
+    fun setThemeMode(mode: Int) {
+        settings.themeMode = mode
+        _state.update { it.copy(themeMode = mode) }
+    }
+
+    fun setAccentColor(color: Int) {
+        settings.accentColor = color
+        _state.update { it.copy(accentColor = color) }
+    }
+
+    fun setCardColor(color: Int) {
+        settings.cardColor = color
+        _state.update { it.copy(cardColor = color) }
+    }
+
+    fun setTextColor(color: Int) {
+        settings.textColor = color
+        _state.update { it.copy(textColor = color) }
+    }
+
+    fun resetAppearance() {
+        setThemeMode(0)
+        setAccentColor(0)
+        setCardColor(0)
+        setTextColor(0)
     }
 
     fun refresh() {

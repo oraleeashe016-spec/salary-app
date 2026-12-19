@@ -35,6 +35,26 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(K_OFFLINE, true)
         set(value) = prefs.edit().putBoolean(K_OFFLINE, value).apply()
 
+    /** Тема: 0 — как в системе, 1 — светлая, 2 — тёмная. */
+    var themeMode: Int
+        get() = prefs.getInt(K_THEME, 0)
+        set(value) = prefs.edit().putInt(K_THEME, value).apply()
+
+    /** Цвет акцента (ARGB). 0 — цвет по умолчанию. */
+    var accentColor: Int
+        get() = prefs.getInt(K_ACCENT, 0)
+        set(value) = prefs.edit().putInt(K_ACCENT, value).apply()
+
+    /** Цвет внутренней заливки блоков (ARGB). 0 — по умолчанию. */
+    var cardColor: Int
+        get() = prefs.getInt(K_CARD, 0)
+        set(value) = prefs.edit().putInt(K_CARD, value).apply()
+
+    /** Цвет текста (ARGB). 0 — по умолчанию. */
+    var textColor: Int
+        get() = prefs.getInt(K_TEXT, 0)
+        set(value) = prefs.edit().putInt(K_TEXT, value).apply()
+
     /** Последние известные «Текущая ЗП» по сотрудникам, для поиска изменений. */
     var lastValues: Map<String, Double>
         get() {
@@ -59,5 +79,9 @@ class AppSettings(context: Context) {
         const val K_NOTIFY = "notify_new_data"
         const val K_LAST = "last_values"
         const val K_OFFLINE = "offline_mode"
+        const val K_THEME = "theme_mode"
+        const val K_ACCENT = "accent_color"
+        const val K_CARD = "card_color"
+        const val K_TEXT = "text_color"
     }
 }
