@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +62,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -132,30 +134,48 @@ private fun Modifier.horizontalSwipe(onSwipeLeft: () -> Unit, onSwipeRight: () -
         )
     }
 
-/** Варианты оформления: первый цвет каждого списка — цвет по умолчанию (хранится как 0). */
+/** Цвета в стиле варианта C. Первый цвет каждого списка — по умолчанию (хранится как 0). */
 private val ACCENT_CHOICES = listOf(
-    0xFFE65100.toInt(), // оранжевый (по умолчанию)
-    0xFF1565C0.toInt(), // синий
-    0xFF2E7D32.toInt(), // зелёный
-    0xFF6A1B9A.toInt(), // фиолетовый
-    0xFFC62828.toInt(), // красный
-    0xFF00897B.toInt(), // бирюзовый
+    0xFFFF7A1A.toInt(), // оранжевый (по умолчанию)
+    0xFFFFB020.toInt(), // янтарный
+    0xFFFF5A5F.toInt(), // красный
+    0xFFFF4FA3.toInt(), // розовый
+    0xFF9B6BFF.toInt(), // фиолетовый
+    0xFF5C6BFF.toInt(), // индиго
+    0xFF3D8BFF.toInt(), // синий
+    0xFF38BDF8.toInt(), // голубой
+    0xFF2EC4B6.toInt(), // бирюзовый
+    0xFF34C77B.toInt(), // зелёный
+    0xFFA3E635.toInt(), // лаймовый
+    0xFFF2F0EC.toInt(), // светлый
 )
 
 private val CARD_CHOICES = listOf(
-    0xFFFFFFFF.toInt(), // белый (по умолчанию)
-    0xFFFFF3E8.toInt(), // тёплый
-    0xFFF0F4FF.toInt(), // холодный
-    0xFFF1F8F1.toInt(), // мятный
-    0xFFF2F2F2.toInt(), // серый
+    0xFFFFFFFF.toInt(), // белая (по умолчанию)
+    0xFF1A1C21.toInt(), // тёмная
+    0xFF23262D.toInt(), // графит
+    0xFF1C2230.toInt(), // сланец
+    0xFF18223A.toInt(), // синяя
+    0xFF1A2A20.toInt(), // зелёная
+    0xFF2A2118.toInt(), // тёплая
+    0xFF2A1820.toInt(), // бордовая
+    0xFF221A30.toInt(), // фиолетовая
+    0xFF000000.toInt(), // чёрная
+    0xFFF2F0EC.toInt(), // светлая
 )
 
 private val TEXT_CHOICES = listOf(
     0xFF21170F.toInt(), // тёмно-коричневый (по умолчанию)
-    0xFF000000.toInt(), // чёрный
-    0xFF3E2723.toInt(), // шоколадный
-    0xFF1A237E.toInt(), // тёмно-синий
-    0xFF1B5E20.toInt(), // тёмно-зелёный
+    0xFFF2F0EC.toInt(), // светлый
+    0xFFFFFFFF.toInt(), // белый
+    0xFFF5E9D8.toInt(), // кремовый
+    0xFFCFE3FF.toInt(), // голубоватый
+    0xFFC8F2DC.toInt(), // мятный
+    0xFFDCD0FF.toInt(), // лавандовый
+    0xFFFFE27A.toInt(), // жёлтый
+    0xFFFFC4A3.toInt(), // персиковый
+    0xFFFFC2DE.toInt(), // розоватый
+    0xFF8B8F9A.toInt(), // серый
 )
 
 /** Палитра Material 3 с учётом выбранных акцента, заливки блоков и цвета текста. */
@@ -490,7 +510,7 @@ private fun SettingsGroup(
 }
 
 /**
- * Ряд цветных кружков с подписью. Первый цвет в [colors] — по умолчанию и сохраняется как 0.
+ * Строка цветов с горизонтальной прокруткой. Первый цвет в [colors] — по умолчанию и хранится как 0.
  */
 @Composable
 private fun ColorRow(title: String, hint: String, colors: List<Int>, selected: Int, onPick: (Int) -> Unit) {
@@ -502,7 +522,10 @@ private fun ColorRow(title: String, hint: String, colors: List<Int>, selected: I
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(vertical = 4.dp, horizontal = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             colors.forEachIndexed { index, argb ->
@@ -510,13 +533,14 @@ private fun ColorRow(title: String, hint: String, colors: List<Int>, selected: I
                 val isSelected = selected == stored || (selected == 0 && index == 0)
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .background(Color(argb), CircleShape)
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color(argb))
                         .border(
-                            width = if (isSelected) 3.dp else 1.dp,
+                            width = if (isSelected) 2.dp else 1.dp,
                             color = if (isSelected) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.outline,
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(11.dp),
                         )
                         .clickable { onPick(stored) },
                 )
