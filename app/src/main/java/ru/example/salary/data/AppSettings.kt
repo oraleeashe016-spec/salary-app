@@ -1,0 +1,57 @@
+package ru.example.salary.data
+
+import android.content.Context
+import org.json.JSONObject
+
+/** Настройки приложения, хранятся на телефоне. */
+class AppSettings(context: Context) {
+
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    var sheetLink: String
+        get() = prefs.getString(K_LINK, "") ?: ""
+        set(value) = prefs.edit().putString(K_LINK, value).apply()
+
+    /** Фамилия и имя выбранного сотрудника, чтобы открыть его при следующем запуске. */
+    var selectedEmployee: String?
+        get() = prefs.getString(K_SELECTED, null)
+        set(value) = prefs.edit().putString(K_SELECTED, value).apply()
+
+    var autoUpdate: Boolean
+        get() = prefs.getBoolean(K_AUTO, false)
+        set(value) = prefs.edit().putBoolean(K_AUTO, value).apply()
+
+    /** Интервал автообновления в часах. */
+    var intervalHours: Int
+        get() = prefs.getInt(K_INTERVAL, 3)
+        set(value) = prefs.edit().putInt(K_INTERVAL, value).apply()
+
+    var notifyNewData: Boolean
+        get() = prefs.getBoolean(K_NOTIFY, true)
+        set(value) = prefs.edit().putBoolean(K_NOTIFY, value).apply()
+
+    /** Последние известные «Текущая ЗП» по сотрудникам, для поиска изменений. */
+    var lastValues: Map<String, Double>
+        get() {
+            val obj = try {
+                JSONObject(prefs.getString(K_LAST, "{}") ?: "{}")
+            } catch (e: Exception) {
+                JSONObject()
+            }
+            return obj.keys().asSequence().associateWith { obj.getDouble(it) }
+        }
+        set(value) {
+            val obj = JSONObject()
+            value.forEach { (name, pay) -> obj.put(name, pay) }
+            prefs.edit().putString(K_LAST, obj.toString()).apply()
+        }
+
+    private companion object {
+        const val K_LINK = "sheet_link"
+        const val K_SELECTED = "selected_employee"
+        const val K_AUTO = "auto_update"
+        const val K_INTERVAL = "interval_hours"
+        const val K_NOTIFY = "notify_new_data"
+        const val K_LAST = "last_values"
+    }
+}
