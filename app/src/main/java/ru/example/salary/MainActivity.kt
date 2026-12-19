@@ -724,6 +724,9 @@ private fun ColumnScope.EmployeeDetails(
     val worked = earnings.filter { it.amount != null }
     val average = worked.mapNotNull { it.amount }.average().takeIf { worked.isNotEmpty() }
     val maxAbs = worked.maxOfOrNull { abs(it.amount ?: 0.0) } ?: 0.0
+    // Выбранный день (дата в виде строки, чтобы сохранялась при повороте экрана).
+    var selectedDay by rememberSaveable { mutableStateOf<String?>(null) }
+    val ranked = worked.sortedByDescending { it.amount ?: 0.0 }
 
     LazyColumn(
         modifier = Modifier.weight(1f),
@@ -842,9 +845,32 @@ private fun ColumnScope.EmployeeDetails(
             }
         }
 
+        earnings.find { it.date.toString() == selectedDay }?.let { chosen ->
+            item {
+                DayDetailCard(
+                    day = chosen,
+                    average = average,
+                    rank = ranked.indexOfFirst { it.date == chosen.date }.takeIf { it >= 0 }?.plus(1),
+                    total = worked.size,
+                    onClose = { selectedDay = null },
+                )
+            }
+        }
+
         items(earnings, key = { it.date.toString() }) { day ->
             val amount = day.amount
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val isSelected = day.date.toString() == selectedDay
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    )
+                    .clickable { selectedDay = if (isSelected) null else day.date.toString() }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -877,6 +903,57 @@ private fun ColumnScope.EmployeeDetails(
                     .height(48.dp),
             ) {
                 Text("Сменить сотрудника")
+            }
+        }
+    }
+}
+
+/** Карточка выбранного дня: заработок, отклонение от среднего и место среди рабочих дней. */
+@Composable
+private fun DayDetailCard(
+    day: DayEarning,
+    average: Double?,
+    rank: Int?,
+    total: Int,
+    onClose: () -> Unit,
+) {
+    DesignCard(padding = 16.dp, verticalSpacing = 8.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(day.date.format(DATE_FMT), style = MaterialTheme.typography.titleSmall)
+            TextButton(onClick = onClose) { Text("Закрыть") }
+        }
+        val amount = day.amount
+        if (amount == null) {
+            Text(
+                day.note ?: "За этот день заработка нет",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            Text(
+                amount.rub(),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            )
+            if (average != null) {
+                InfoRow("Среднее за период", average.rub())
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Отклонение от среднего", style = MaterialTheme.typography.bodyMedium)
+                    DiffBadge(amount - average)
+                }
+            }
+            if (rank != null) {
+                InfoRow("Место среди дней", "$rank из $total")
+            }
+            day.note?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
