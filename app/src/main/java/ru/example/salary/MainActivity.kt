@@ -307,6 +307,7 @@ private fun MainScreen(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit) {
     var draftLink by rememberSaveable { mutableStateOf(state.link) }
@@ -333,158 +334,181 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
         Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 // Свайп вправо — назад на главную.
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Таблица", style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                value = draftLink,
-                onValueChange = { draftLink = it },
-                label = { Text("Ссылка на Google-таблицу") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                onClick = { vm.saveLinkAndRefresh(draftLink) },
-                enabled = draftLink.isNotBlank() && !state.loading,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Сохранить и обновить")
+            SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату") {
+                OutlinedTextField(
+                    value = draftLink,
+                    onValueChange = { draftLink = it },
+                    label = { Text("Ссылка на Google-таблицу") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = { vm.saveLinkAndRefresh(draftLink) },
+                    enabled = draftLink.isNotBlank() && !state.loading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Сохранить и обновить")
+                }
             }
 
-            HorizontalDivider()
-
-            Text("Без сети", style = MaterialTheme.typography.titleMedium)
-            SwitchRow(
-                label = "Показывать сохранённые данные",
-                checked = state.offlineMode,
-                onChange = vm::setOfflineMode,
-            )
-            Text(
-                "Если таблица недоступна, покажем последние загруженные данные.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-
-            HorizontalDivider()
-
-            Text("Автообновление", style = MaterialTheme.typography.titleMedium)
-            SwitchRow(
-                label = "Обновлять таблицу в фоне",
-                checked = state.autoUpdate,
-                onChange = vm::setAutoUpdate,
-            )
-            if (state.autoUpdate) {
-                Text("Интервал, часов", style = MaterialTheme.typography.bodyMedium)
+            SettingsGroup(title = "Оформление", hint = "Тема и цвета. Сохраняются на телефоне") {
+                Text("Тема", style = MaterialTheme.typography.labelLarge)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    INTERVALS.forEach { hours ->
+                    listOf("Системная", "Светлая", "Тёмная").forEachIndexed { index, label ->
                         FilterChip(
-                            selected = state.intervalHours == hours,
-                            onClick = { vm.setInterval(hours) },
-                            label = { Text("$hours") },
+                            selected = state.themeMode == index,
+                            onClick = { vm.setThemeMode(index) },
+                            label = { Text(label) },
                             modifier = Modifier.weight(1f),
                         )
                     }
                 }
-                Text(
-                    "Система может немного сдвигать обновления, чтобы экономить батарею.",
-                    style = MaterialTheme.typography.bodySmall,
+                ColorRow(
+                    title = "Акцент",
+                    hint = "Кнопки, полоса прогресса, аватар",
+                    colors = ACCENT_CHOICES,
+                    selected = state.accentColor,
+                    onPick = vm::setAccentColor,
                 )
+                ColorRow(
+                    title = "Заливка блоков",
+                    hint = "Фон карточек",
+                    colors = CARD_CHOICES,
+                    selected = state.cardColor,
+                    onPick = vm::setCardColor,
+                )
+                ColorRow(
+                    title = "Цвет текста",
+                    hint = "Основной текст на экране",
+                    colors = TEXT_CHOICES,
+                    selected = state.textColor,
+                    onPick = vm::setTextColor,
+                )
+                TextButton(onClick = vm::resetAppearance) {
+                    Text("Сбросить оформление")
+                }
             }
 
-            HorizontalDivider()
-
-            Text("Уведомления", style = MaterialTheme.typography.titleMedium)
-            SwitchRow(
-                label = "Сообщать о новых данных",
-                checked = state.notifyNewData,
-                onChange = { enabled ->
-                    val needsPermission = enabled &&
-                        Build.VERSION.SDK_INT >= 33 &&
-                        ContextCompat.checkSelfPermission(
-                            context, Manifest.permission.POST_NOTIFICATIONS
-                        ) != PackageManager.PERMISSION_GRANTED
-                    if (needsPermission) {
-                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        vm.setNotifyNewData(enabled)
+            SettingsGroup(title = "Обновление", hint = "Загрузка данных таблицы") {
+                SwitchRow(
+                    label = "Показывать сохранённые данные без сети",
+                    checked = state.offlineMode,
+                    onChange = vm::setOfflineMode,
+                )
+                SwitchRow(
+                    label = "Обновлять в фоне",
+                    checked = state.autoUpdate,
+                    onChange = vm::setAutoUpdate,
+                )
+                if (state.autoUpdate) {
+                    Text("Как часто обновлять, часов", style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        INTERVALS.forEach { hours ->
+                            FilterChip(
+                                selected = state.intervalHours == hours,
+                                onClick = { vm.setInterval(hours) },
+                                label = { Text("$hours") },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
-                },
-            )
-
-            HorizontalDivider()
-
-            Text("Оформление", style = MaterialTheme.typography.titleMedium)
-            Text("Тема", style = MaterialTheme.typography.bodyMedium)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                listOf("Системная", "Светлая", "Тёмная").forEachIndexed { index, label ->
-                    FilterChip(
-                        selected = state.themeMode == index,
-                        onClick = { vm.setThemeMode(index) },
-                        label = { Text(label) },
-                        modifier = Modifier.weight(1f),
+                    Text(
+                        "Система может немного сдвигать обновления, чтобы экономить батарею.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            ColorRow(
-                title = "Акцент",
-                colors = ACCENT_CHOICES,
-                selected = state.accentColor,
-                onPick = vm::setAccentColor,
-            )
-            ColorRow(
-                title = "Заливка блоков",
-                colors = CARD_CHOICES,
-                selected = state.cardColor,
-                onPick = vm::setCardColor,
-            )
-            ColorRow(
-                title = "Цвет текста",
-                colors = TEXT_CHOICES,
-                selected = state.textColor,
-                onPick = vm::setTextColor,
-            )
-            TextButton(onClick = vm::resetAppearance) {
-                Text("Сбросить оформление")
+
+            SettingsGroup(title = "Уведомления") {
+                SwitchRow(
+                    label = "Сообщать о новых данных",
+                    checked = state.notifyNewData,
+                    onChange = { enabled ->
+                        val needsPermission = enabled &&
+                            Build.VERSION.SDK_INT >= 33 &&
+                            ContextCompat.checkSelfPermission(
+                                context, Manifest.permission.POST_NOTIFICATIONS
+                            ) != PackageManager.PERMISSION_GRANTED
+                        if (needsPermission) {
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            vm.setNotifyNewData(enabled)
+                        }
+                    },
+                )
             }
         }
     }
 }
 
+/** Группа настроек: заголовок, пояснение и карточка с содержимым. */
+@Composable
+private fun SettingsGroup(
+    title: String,
+    hint: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            hint?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        DesignCard(verticalSpacing = 12.dp, padding = 16.dp, content = content)
+    }
+}
+
 /**
- * Ряд цветных кружков. Первый цвет в [colors] — по умолчанию и сохраняется как 0.
+ * Ряд цветных кружков с подписью. Первый цвет в [colors] — по умолчанию и сохраняется как 0.
  */
 @Composable
-private fun ColorRow(title: String, colors: List<Int>, selected: Int, onPick: (Int) -> Unit) {
-    Text(title, style = MaterialTheme.typography.bodyMedium)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        colors.forEachIndexed { index, argb ->
-            val stored = if (index == 0) 0 else argb
-            val isSelected = selected == stored || (selected == 0 && index == 0)
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(Color(argb), CircleShape)
-                    .border(
-                        width = if (isSelected) 3.dp else 1.dp,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outline,
-                        shape = CircleShape,
-                    )
-                    .clickable { onPick(stored) },
-            )
+private fun ColorRow(title: String, hint: String, colors: List<Int>, selected: Int, onPick: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge)
+        Text(
+            hint,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            colors.forEachIndexed { index, argb ->
+                val stored = if (index == 0) 0 else argb
+                val isSelected = selected == stored || (selected == 0 && index == 0)
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(Color(argb), CircleShape)
+                        .border(
+                            width = if (isSelected) 3.dp else 1.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outline,
+                            shape = CircleShape,
+                        )
+                        .clickable { onPick(stored) },
+                )
+            }
         }
     }
 }
