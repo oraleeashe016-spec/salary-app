@@ -392,19 +392,11 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
 
             SettingsGroup(title = "Оформление", hint = "Тема и цвета. Сохраняются на телефоне") {
                 Text("Тема", style = MaterialTheme.typography.labelLarge)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    listOf("Системная", "Светлая", "Тёмная").forEachIndexed { index, label ->
-                        FilterChip(
-                            selected = state.themeMode == index,
-                            onClick = { vm.setThemeMode(index) },
-                            label = { Text(label) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
+                SegmentedRow(
+                    options = listOf("Системная", "Светлая", "Тёмная"),
+                    selected = state.themeMode,
+                    onPick = vm::setThemeMode,
+                )
                 ColorRow(
                     title = "Акцент",
                     hint = "Кнопки, полоса прогресса, аватар",
@@ -444,19 +436,11 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 )
                 if (state.autoUpdate) {
                     Text("Как часто обновлять, часов", style = MaterialTheme.typography.labelLarge)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        INTERVALS.forEach { hours ->
-                            FilterChip(
-                                selected = state.intervalHours == hours,
-                                onClick = { vm.setInterval(hours) },
-                                label = { Text("$hours") },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
+                    SegmentedRow(
+                        options = INTERVALS.map { "$it" },
+                        selected = INTERVALS.indexOf(state.intervalHours),
+                        onPick = { index -> vm.setInterval(INTERVALS[index]) },
+                    )
                     Text(
                         "Система может немного сдвигать обновления, чтобы экономить батарею.",
                         style = MaterialTheme.typography.bodySmall,
@@ -496,7 +480,11 @@ private fun SettingsGroup(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(modifier = Modifier.padding(horizontal = 4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                title.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             hint?.let {
                 Text(
                     it,
@@ -506,6 +494,41 @@ private fun SettingsGroup(
             }
         }
         DesignCard(verticalSpacing = 12.dp, padding = 16.dp, content = content)
+    }
+}
+
+/** Сегментированный переключатель: одна активная кнопка в пилюле. */
+@Composable
+private fun SegmentedRow(options: List<String>, selected: Int, onPick: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        options.forEachIndexed { index, label ->
+            val active = index == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(
+                        if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+                    )
+                    .clickable { onPick(index) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+                    color = if (active) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
