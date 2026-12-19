@@ -307,7 +307,6 @@ private fun MainScreen(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit) {
     var draftLink by rememberSaveable { mutableStateOf(state.link) }
