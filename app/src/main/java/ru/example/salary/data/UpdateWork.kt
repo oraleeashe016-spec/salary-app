@@ -19,6 +19,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ru.example.salary.SalaryWidget
 import ru.example.salary.rub
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
@@ -44,6 +45,8 @@ object DataUpdater {
         }
 
         SnapshotStore(context).save(LocalDate.now(), employees)
+        EmployeeCache.save(context, employees)
+        SalaryWidget.updateAll(context)
         settings.lastValues = employees.associate { it.name to it.currentPay }
         return FetchResult(employees, changed)
     }

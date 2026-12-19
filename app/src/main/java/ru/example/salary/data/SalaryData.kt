@@ -19,7 +19,11 @@ data class Employee(
     val currentPay: Double,
     /** «Прогноз ЗП» — прогноз на конец месяца. */
     val forecastPay: Double,
+    /** Премии по колонкам таблицы (F..W), ненулевые. */
+    val premiums: List<PremiumItem> = emptyList(),
 )
+
+data class PremiumItem(val name: String, val amount: Double)
 
 data class DayEarning(val date: LocalDate, val amount: Double?, val note: String?)
 
@@ -38,6 +42,10 @@ object SalaryParser {
         val result = mutableListOf<Employee>()
         for (sheet in sheets) {
             val store = sheet.title.removePrefix("Ростов").trim()
+            // Заголовки премий в строке 3, колонки F..W.
+            val premiumHeaders = (sheet.rows[3] ?: emptyMap()).filter { (col, name) ->
+                col in 5..22 && (name.startsWith("Премия") || name.startsWith("Фикс"))
+            }.toSortedMap()
             for (row in 4..200) {
                 val cells = sheet.rows[row] ?: continue
                 val name = cells[COL_NAME]?.trim().orEmpty()
@@ -53,6 +61,9 @@ object SalaryParser {
                     baseSalary = cells[COL_BASE]?.toDoubleOrNull() ?: 0.0,
                     currentPay = current,
                     forecastPay = cells[COL_FORECAST]?.toDoubleOrNull() ?: 0.0,
+                    premiums = premiumHeaders.map { (col, title) ->
+                        PremiumItem(title, cells[col]?.toDoubleOrNull() ?: 0.0)
+                    }.filter { it.amount != 0.0 },
                 )
             }
         }

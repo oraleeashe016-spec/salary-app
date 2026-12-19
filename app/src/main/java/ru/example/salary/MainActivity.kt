@@ -8,36 +8,41 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.List as ListIcon
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,9 +60,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.example.salary.data.DayEarning
 import ru.example.salary.data.Employee
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 
 private val DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 private val INTERVALS = listOf(1, 3, 6, 12, 24)
+
+private enum class Screen { MAIN, SETTINGS, PREMIUMS }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,28 +83,60 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun SalaryScreen(vm: MainViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var screenName by rememberSaveable { mutableStateOf(Screen.MAIN.name) }
+    val screen = Screen.valueOf(screenName)
+
+    fun go(target: Screen) {
+        screenName = target.name
+    }
 
     // Без сохранённой ссылки сразу открываем настройки.
     LaunchedEffect(Unit) {
-        if (state.link.isBlank()) showSettings = true
+        if (state.link.isBlank()) go(Screen.SETTINGS)
     }
 
-    if (showSettings) {
-        SettingsScreen(state = state, vm = vm, onBack = { showSettings = false })
-    } else {
-        MainScreen(state = state, vm = vm, onOpenSettings = { showSettings = true })
+    when (screen) {
+        Screen.MAIN -> MainScreen(
+            state = state,
+            vm = vm,
+            onOpenPremiums = { go(Screen.PREMIUMS) },
+            onOpenSettings = { go(Screen.SETTINGS) },
+        )
+        Screen.SETTINGS -> SettingsScreen(state = state, vm = vm, onBack = { go(Screen.MAIN) })
+        Screen.PREMIUMS -> {
+            val selected = state.selected
+            if (selected != null) {
+                PremiumScreen(employee = selected, onBack = { go(Screen.MAIN) })
+            } else {
+                MainScreen(
+                    state = state,
+                    vm = vm,
+                    onOpenPremiums = {},
+                    onOpenSettings = { go(Screen.SETTINGS) },
+                )
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MainScreen(state: UiState, vm: MainViewModel, onOpenSettings: () -> Unit) {
+private fun MainScreen(
+    state: UiState,
+    vm: MainViewModel,
+    onOpenPremiums: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("DNS Зарплата") },
                 actions = {
+                    if (state.selected != null) {
+                        IconButton(onClick = onOpenPremiums) {
+                            Icon(Icons.Filled.ListIcon, contentDescription = "Премии по категориям")
+                        }
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = "Настройки")
                     }
@@ -107,11 +147,19 @@ private fun MainScreen(state: UiState, vm: MainViewModel, onOpenSettings: () -> 
         Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            val dataTime = state.dataTime
+            if (state.offline && dataTime != null) {
+                Text(
+                    "Нет сети. Показаны данные от ${dataTime.formatTime()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             val selected = state.selected
@@ -121,7 +169,7 @@ private fun MainScreen(state: UiState, vm: MainViewModel, onOpenSettings: () -> 
                 EmployeeDetails(
                     employee = selected,
                     earnings = state.earnings,
-                    updatedAt = state.updatedAt,
+                    dataTime = state.dataTime,
                     onBack = vm::clearSelection,
                 )
             }
@@ -176,6 +224,19 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
             ) {
                 Text("Сохранить и обновить")
             }
+
+            HorizontalDivider()
+
+            Text("Без сети", style = MaterialTheme.typography.titleMedium)
+            SwitchRow(
+                label = "Показывать сохранённые данные",
+                checked = state.offlineMode,
+                onChange = vm::setOfflineMode,
+            )
+            Text(
+                "Если таблица недоступна, покажем последние загруженные данные.",
+                style = MaterialTheme.typography.bodySmall,
+            )
 
             HorizontalDivider()
 
@@ -241,6 +302,70 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PremiumScreen(employee: Employee, onBack: () -> Unit) {
+    val fixed = employee.premiums.firstOrNull { it.name.startsWith("Фикс") }?.amount
+    val common = employee.premiums.firstOrNull { it.name == "Премия Общая" }?.amount
+    val categories = employee.premiums
+        .filter { !it.name.startsWith("Фикс") && it.name != "Премия Общая" }
+        .sortedByDescending { it.amount }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Премии") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Назад")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .padding(16.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(employee.name, style = MaterialTheme.typography.titleLarge)
+            Text(
+                "${employee.store} · ${employee.role}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            if (common != null || fixed != null) {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        common?.let { InfoRow("Общая премия", it.rub()) }
+                        fixed?.let { InfoRow("Фикс за уровень", it.rub()) }
+                    }
+                }
+            }
+
+            Text("По категориям", style = MaterialTheme.typography.titleMedium)
+            if (categories.isEmpty()) {
+                Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        categories.forEach { InfoRow(it.name, it.amount.rub()) }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ColumnScope.EmployeePicker(employees: List<Employee>, onPick: (Employee) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -285,7 +410,7 @@ private fun ColumnScope.EmployeePicker(employees: List<Employee>, onPick: (Emplo
 private fun ColumnScope.EmployeeDetails(
     employee: Employee,
     earnings: List<DayEarning>,
-    updatedAt: String?,
+    dataTime: Long?,
     onBack: () -> Unit,
 ) {
     Text(employee.name, style = MaterialTheme.typography.titleLarge)
@@ -297,15 +422,38 @@ private fun ColumnScope.EmployeeDetails(
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text("С начала месяца", style = MaterialTheme.typography.labelLarge)
             Text(employee.currentPay.rub(), style = MaterialTheme.typography.headlineMedium)
             InfoRow("Прогноз на месяц", employee.forecastPay.rub())
             InfoRow("Оклад", employee.baseSalary.rub())
-            InfoRow("Часы по графику", "%.0f".format(employee.scheduledHours))
-            InfoRow("Часы по табелю", "%.0f".format(employee.timesheetHours))
-            updatedAt?.let { InfoRow("Таблица загружена", it) }
+            InfoRow(
+                "Часы: график / табель",
+                "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
+            )
+            dataTime?.let { InfoRow("Данные от", it.formatTime()) }
+        }
+    }
+
+    // Сравнение дней: среднее, лучший день и отклонение каждого дня от среднего.
+    val worked = earnings.filter { it.amount != null }
+    val average = worked.mapNotNull { it.amount }.average().takeIf { worked.isNotEmpty() }
+    val best = worked.maxByOrNull { it.amount ?: 0.0 }
+    val maxAbs = worked.maxOfOrNull { abs(it.amount ?: 0.0) } ?: 0.0
+
+    if (average != null && best != null) {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                InfoRow("Среднее за день", average.rub())
+                InfoRow(
+                    "Лучший день",
+                    "${best.date.format(DATE_FMT)} · ${(best.amount ?: 0.0).rub()}",
+                )
+            }
         }
     }
 
@@ -319,20 +467,53 @@ private fun ColumnScope.EmployeeDetails(
 
     LazyColumn(modifier = Modifier.weight(1f)) {
         items(earnings, key = { it.date.toString() }) { day ->
-            Row(
+            val amount = day.amount
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     Text(day.date.format(DATE_FMT), style = MaterialTheme.typography.bodyLarge)
-                    day.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    Text(amount?.rub() ?: "—", style = MaterialTheme.typography.bodyLarge)
                 }
-                Text(
-                    day.amount?.rub() ?: "—",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                if (amount != null && average != null) {
+                    val diff = amount - average
+                    val sign = if (diff >= 0) "+" else "−"
+                    Text(
+                        "$sign${abs(diff).rub()} к среднему",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (diff >= 0) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error,
+                    )
+                }
+                day.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (amount != null && maxAbs > 0) {
+                    val fraction = (abs(amount) / maxAbs).toFloat().coerceIn(0f, 1f)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .background(
+                                MaterialTheme.colorScheme.surfaceVariant,
+                                RoundedCornerShape(3.dp),
+                            ),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction)
+                                .height(6.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.primary,
+                                    RoundedCornerShape(3.dp),
+                                ),
+                        )
+                    }
+                }
             }
             HorizontalDivider()
         }

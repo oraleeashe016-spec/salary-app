@@ -15,10 +15,12 @@ import ru.example.salary.data.AutoUpdate
 import ru.example.salary.data.DataUpdater
 import ru.example.salary.data.DayEarning
 import ru.example.salary.data.Employee
+import ru.example.salary.data.EmployeeCache
 import ru.example.salary.data.SheetRepository
 import ru.example.salary.data.SnapshotStore
 import ru.example.salary.data.dailyEarnings
-import java.time.LocalTime
+import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -26,16 +28,24 @@ data class UiState(
     val link: String = "",
     val loading: Boolean = false,
     val error: String? = null,
-    val updatedAt: String? = null,
+    /** Когда данные получены из таблицы (мс с 1970). */
+    val dataTime: Long? = null,
+    /** Показаны сохранённые данные, потому что обновить не удалось. */
+    val offline: Boolean = false,
     val employees: List<Employee> = emptyList(),
     val selected: Employee? = null,
     val earnings: List<DayEarning> = emptyList(),
     val autoUpdate: Boolean = false,
     val intervalHours: Int = 3,
     val notifyNewData: Boolean = true,
+    val offlineMode: Boolean = true,
 )
 
 fun Double.rub(): String = String.format(Locale.forLanguageTag("ru-RU"), "%,.0f ₽", this)
+
+fun Long.formatTime(): String = Instant.ofEpochMilli(this)
+    .atZone(ZoneId.systemDefault())
+    .format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -48,13 +58,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             autoUpdate = settings.autoUpdate,
             intervalHours = settings.intervalHours,
             notifyNewData = settings.notifyNewData,
+            offlineMode = settings.offlineMode,
         )
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     init {
-        // При каждом запуске таблица загружается по сохранённой ссылке.
+        // Сразу показываем сохранённые данные, затем обновляем по сети.
+        EmployeeCache.load(app)?.let { cached ->
+            _state.update { it.copy(employees = cached.employees, dataTime = cached.savedAt) }
+            restoreSelection(cached.employees)
+        }
         if (settings.sheetLink.isNotBlank()) refresh()
+    }
+
+    private fun restoreSelection(employees: List<Employee>) {
+        val name = settings.selectedEmployee ?: return
+        val employee = employees.find { it.name == name } ?: return
+        _state.update {
+            it.copy(selected = employee, earnings = dailyEarnings(snapshots.history(name)))
+        }
     }
 
     fun saveLinkAndRefresh(link: String) {
@@ -81,6 +104,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(notifyNewData = enabled) }
     }
 
+    fun setOfflineMode(enabled: Boolean) {
+        settings.offlineMode = enabled
+        _state.update { it.copy(offlineMode = enabled) }
+    }
+
     fun refresh() {
         if (SheetRepository.exportUrl(settings.sheetLink) == null) {
             _state.update { it.copy(error = "Это не похоже на ссылку Google-таблицы") }
@@ -89,9 +117,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(loading = true, error = null) }
 
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { DataUpdater.fetch(getApplication()) } }
+            val result = withContext(Dispatchers.IO) {
+                runCatching { DataUpdater.fetch(getApplication()) }
+            }
             result.onSuccess { fetched ->
-                // Выбранный сотрудник: из текущего экрана или из сохранённого при прошлом запуске.
+                // Выбранный сотрудник: с экрана или из сохранённого при прошлом запуске.
                 val savedName = _state.value.selected?.name ?: settings.selectedEmployee
                 val selected = savedName?.let { name -> fetched.employees.find { it.name == name } }
                 settings.selectedEmployee = selected?.name
@@ -99,16 +129,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update {
                     it.copy(
                         loading = false,
+                        offline = false,
+                        error = null,
                         employees = fetched.employees,
-                        updatedAt = LocalTime.now().format(TIME_FMT),
+                        dataTime = System.currentTimeMillis(),
                         selected = selected,
                         earnings = selected?.let { e -> dailyEarnings(snapshots.history(e.name)) }
                             ?: emptyList(),
                     )
                 }
             }.onFailure { e ->
-                _state.update {
-                    it.copy(loading = false, error = e.message ?: "Не удалось загрузить таблицу")
+                val cached = EmployeeCache.load(getApplication())
+                if (settings.offlineMode && cached != null) {
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            offline = true,
+                            error = null,
+                            employees = cached.employees,
+                            dataTime = cached.savedAt,
+                        )
+                    }
+                    restoreSelection(cached.employees)
+                } else {
+                    _state.update {
+                        it.copy(loading = false, error = e.message ?: "Не удалось загрузить таблицу")
+                    }
                 }
             }
         }
@@ -119,14 +165,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(selected = employee, earnings = dailyEarnings(snapshots.history(employee.name)))
         }
+        SalaryWidget.updateAll(getApplication())
     }
 
     fun clearSelection() {
         settings.selectedEmployee = null
         _state.update { it.copy(selected = null, earnings = emptyList()) }
-    }
-
-    private companion object {
-        val TIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+        SalaryWidget.updateAll(getApplication())
     }
 }

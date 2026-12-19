@@ -30,6 +30,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(K_NOTIFY, true)
         set(value) = prefs.edit().putBoolean(K_NOTIFY, value).apply()
 
+    /** Показывать сохранённые данные, если нет интернета. */
+    var offlineMode: Boolean
+        get() = prefs.getBoolean(K_OFFLINE, true)
+        set(value) = prefs.edit().putBoolean(K_OFFLINE, value).apply()
+
     /** Последние известные «Текущая ЗП» по сотрудникам, для поиска изменений. */
     var lastValues: Map<String, Double>
         get() {
@@ -53,5 +58,6 @@ class AppSettings(context: Context) {
         const val K_INTERVAL = "interval_hours"
         const val K_NOTIFY = "notify_new_data"
         const val K_LAST = "last_values"
+        const val K_OFFLINE = "offline_mode"
     }
 }
