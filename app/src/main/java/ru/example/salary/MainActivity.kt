@@ -32,7 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -159,7 +159,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 .padding(16.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("Таблица", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
@@ -177,7 +177,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 Text("Сохранить и обновить")
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider()
 
             Text("Автообновление", style = MaterialTheme.typography.titleMedium)
             SwitchRow(
@@ -186,28 +186,27 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 onChange = vm::setAutoUpdate,
             )
             if (state.autoUpdate) {
-                Text("Интервал", style = MaterialTheme.typography.bodyMedium)
-                INTERVALS.forEach { hours ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { vm.setInterval(hours) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
+                Text("Интервал, часов", style = MaterialTheme.typography.bodyMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    INTERVALS.forEach { hours ->
+                        FilterChip(
                             selected = state.intervalHours == hours,
                             onClick = { vm.setInterval(hours) },
+                            label = { Text("$hours") },
+                            modifier = Modifier.weight(1f),
                         )
-                        Text("Каждые $hours ч", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 Text(
-                    "Система может немного сдвигать фоновые обновления, чтобы экономить батарею.",
+                    "Система может немного сдвигать обновления, чтобы экономить батарею.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider()
 
             Text("Уведомления", style = MaterialTheme.typography.titleMedium)
             SwitchRow(
