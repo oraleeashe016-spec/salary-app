@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,8 +62,36 @@ class MainActivity : androidx.activity.ComponentActivity() {
 @Composable
 fun SalaryScreen(vm: MainViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    var showSettings by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Моя зарплата") }) }) { padding ->
+    // Без сохранённой ссылки сразу открываем настройки.
+    LaunchedEffect(Unit) {
+        if (state.link.isBlank()) showSettings = true
+    }
+
+    if (showSettings) {
+        SettingsDialog(
+            currentLink = state.link,
+            onDismiss = { showSettings = false },
+            onSave = { link ->
+                vm.saveLinkAndRefresh(link)
+                showSettings = false
+            },
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Моя зарплата") },
+                actions = {
+                    IconButton(onClick = { showSettings = true }) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Настройки")
+                    }
+                },
+            )
+        },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -66,16 +99,7 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
                 .fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            LinkField(
-                link = state.link,
-                loading = state.loading,
-                onChange = vm::onLinkChange,
-                onSave = vm::saveLinkAndRefresh,
-            )
-
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-
             val selected = state.selected
             if (selected == null) {
                 EmployeePicker(employees = state.employees, onPick = vm::select)
@@ -92,26 +116,34 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
 }
 
 @Composable
-private fun LinkField(
-    link: String,
-    loading: Boolean,
-    onChange: (String) -> Unit,
-    onSave: () -> Unit,
+private fun SettingsDialog(
+    currentLink: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
 ) {
-    OutlinedTextField(
-        value = link,
-        onValueChange = onChange,
-        label = { Text("Ссылка на Google-таблицу") },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+    var draft by rememberSaveable { mutableStateOf(currentLink) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Настройки") },
+        text = {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                label = { Text("Ссылка на Google-таблицу") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(draft) }, enabled = draft.isNotBlank()) {
+                Text("Сохранить и обновить")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Отмена") }
+        },
     )
-    Button(
-        onClick = onSave,
-        enabled = !loading && link.isNotBlank(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text("Сохранить и обновить")
-    }
 }
 
 @Composable

@@ -48,10 +48,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.link.isNotBlank()) refresh()
     }
 
-    fun onLinkChange(value: String) = _state.update { it.copy(link = value) }
-
-    fun saveLinkAndRefresh() {
-        prefs.edit().putString(KEY_LINK, _state.value.link.trim()).apply()
+    fun saveLinkAndRefresh(link: String) {
+        val clean = link.trim()
+        prefs.edit().putString(KEY_LINK, clean).apply()
+        _state.update { it.copy(link = clean) }
         refresh()
     }
 
