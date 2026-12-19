@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,7 +61,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -134,49 +132,192 @@ private fun Modifier.horizontalSwipe(onSwipeLeft: () -> Unit, onSwipeRight: () -
         )
     }
 
-/** Цвета в стиле варианта C. Первый цвет каждого списка — по умолчанию (хранится как 0). */
+/** Варианты оформления: первый цвет каждого списка — цвет по умолчанию (хранится как 0). */
 private val ACCENT_CHOICES = listOf(
-    0xFFFF7A1A.toInt(), // оранжевый (по умолчанию)
-    0xFFFFB020.toInt(), // янтарный
-    0xFFFF5A5F.toInt(), // красный
-    0xFFFF4FA3.toInt(), // розовый
-    0xFF9B6BFF.toInt(), // фиолетовый
-    0xFF5C6BFF.toInt(), // индиго
-    0xFF3D8BFF.toInt(), // синий
-    0xFF38BDF8.toInt(), // голубой
-    0xFF2EC4B6.toInt(), // бирюзовый
-    0xFF34C77B.toInt(), // зелёный
-    0xFFA3E635.toInt(), // лаймовый
-    0xFFF2F0EC.toInt(), // светлый
+    0xFFE65100.toInt(), // оранжевый (по умолчанию)
+    0xFF1565C0.toInt(), // синий
+    0xFF2E7D32.toInt(), // зелёный
+    0xFF6A1B9A.toInt(), // фиолетовый
+    0xFFC62828.toInt(), // красный
+    0xFF00897B.toInt(), // бирюзовый
 )
 
 private val CARD_CHOICES = listOf(
-    0xFFFFFFFF.toInt(), // белая (по умолчанию)
-    0xFF1A1C21.toInt(), // тёмная
-    0xFF23262D.toInt(), // графит
-    0xFF1C2230.toInt(), // сланец
-    0xFF18223A.toInt(), // синяя
-    0xFF1A2A20.toInt(), // зелёная
-    0xFF2A2118.toInt(), // тёплая
-    0xFF2A1820.toInt(), // бордовая
-    0xFF221A30.toInt(), // фиолетовая
-    0xFF000000.toInt(), // чёрная
-    0xFFF2F0EC.toInt(), // светлая
+    0xFFFFFFFF.toInt(), // белый (по умолчанию)
+    0xFFFFF3E8.toInt(), // тёплый
+    0xFFF0F4FF.toInt(), // холодный
+    0xFFF1F8F1.toInt(), // мятный
+    0xFFF2F2F2.toInt(), // серый
 )
 
 private val TEXT_CHOICES = listOf(
     0xFF21170F.toInt(), // тёмно-коричневый (по умолчанию)
-    0xFFF2F0EC.toInt(), // светлый
-    0xFFFFFFFF.toInt(), // белый
-    0xFFF5E9D8.toInt(), // кремовый
-    0xFFCFE3FF.toInt(), // голубоватый
-    0xFFC8F2DC.toInt(), // мятный
-    0xFFDCD0FF.toInt(), // лавандовый
-    0xFFFFE27A.toInt(), // жёлтый
-    0xFFFFC4A3.toInt(), // персиковый
-    0xFFFFC2DE.toInt(), // розоватый
-    0xFF8B8F9A.toInt(), // серый
+    0xFF000000.toInt(), // чёрный
+    0xFF3E2723.toInt(), // шоколадный
+    0xFF1A237E.toInt(), // тёмно-синий
+    0xFF1B5E20.toInt(), // тёмно-зелёный
 )
+
+/** Палитра Material 3 с учётом выбранных акцента, заливки блоков и цвета текста. */
+private fun appColorScheme(dark: Boolean, accent: Int, card: Int, text: Int): ColorScheme {
+    var scheme = if (dark) darkColorScheme() else DesignLight
+    if (accent != 0) {
+        val a = Color(accent)
+        scheme = scheme.copy(
+            primary = a,
+            primaryContainer = lerp(scheme.surface, a, 0.18f),
+            onPrimaryContainer = lerp(scheme.onSurface, a, 0.3f),
+            outline = lerp(scheme.surface, a, 0.25f),
+        )
+    }
+    if (card != 0) {
+        scheme = scheme.copy(
+            surface = Color(card),
+            surfaceVariant = Color(card),
+        )
+    }
+    if (text != 0) {
+        val t = Color(text)
+        scheme = scheme.copy(
+            onSurface = t,
+            onBackground = t,
+            onSurfaceVariant = t.copy(alpha = 0.7f),
+        )
+    }
+    return scheme
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { SalaryRoot() }
+    }
+}
+
+@Composable
+private fun SalaryRoot(vm: MainViewModel = viewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val dark = when (state.themeMode) {
+        1 -> false
+        2 -> true
+        else -> isSystemInDarkTheme()
+    }
+    MaterialTheme(
+        colorScheme = appColorScheme(dark, state.accentColor, state.cardColor, state.textColor),
+    ) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            SalaryScreen(vm = vm)
+        }
+    }
+}
+
+@Composable
+fun SalaryScreen(vm: MainViewModel = viewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    var screenName by rememberSaveable { mutableStateOf(Screen.MAIN.name) }
+    val screen = Screen.valueOf(screenName)
+
+    fun go(target: Screen) {
+        screenName = target.name
+    }
+
+    // Без сохранённой ссылки сразу открываем настройки.
+    LaunchedEffect(Unit) {
+        if (state.link.isBlank()) go(Screen.SETTINGS)
+    }
+
+    // Кнопка «Назад» на настройках и премиях возвращает на главную, а не закрывает приложение.
+    BackHandler(enabled = screen != Screen.MAIN) { go(Screen.MAIN) }
+
+    when (screen) {
+        Screen.MAIN -> MainScreen(
+            state = state,
+            vm = vm,
+            onOpenPremiums = { go(Screen.PREMIUMS) },
+            onOpenSettings = { go(Screen.SETTINGS) },
+        )
+        Screen.SETTINGS -> SettingsScreen(state = state, vm = vm, onBack = { go(Screen.MAIN) })
+        Screen.PREMIUMS -> {
+            val selected = state.selected
+            if (selected != null) {
+                PremiumScreen(employee = selected, onBack = { go(Screen.MAIN) })
+            } else {
+                MainScreen(
+                    state = state,
+                    vm = vm,
+                    onOpenPremiums = {},
+                    onOpenSettings = { go(Screen.SETTINGS) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MainScreen(
+    state: UiState,
+    vm: MainViewModel,
+    onOpenPremiums: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("DNS Зарплата", style = MaterialTheme.typography.titleLarge) },
+                actions = {
+                    val dataTime = state.dataTime
+                    if (state.offline && dataTime != null) {
+                        Text(
+                            "офлайн · ${dataTime.formatTime()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    RoundedCornerShape(50),
+                                )
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Настройки")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .fillMaxSize()
+                // Свайп влево — премии выбранного сотрудника, вправо — настройки.
+                .horizontalSwipe(
+                    onSwipeLeft = { if (state.selected != null) onOpenPremiums() },
+                    onSwipeRight = onOpenSettings,
+                ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
+            val selected = state.selected
+            if (selected == null) {
+                EmployeePicker(employees = state.employees, onPick = vm::select)
+            } else {
+                EmployeeDetails(
+                    employee = selected,
+                    earnings = state.earnings,
+                    dataTime = state.dataTime,
+                    onOpenPremiums = onOpenPremiums,
+                    onBack = vm::clearSelection,
+                )
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -212,9 +353,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SettingsPreview(state)
-
-            SettingsGroup(title = "Таблица") {
+            SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату") {
                 OutlinedTextField(
                     value = draftLink,
                     onValueChange = { draftLink = it },
@@ -231,27 +370,38 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 }
             }
 
-            SettingsGroup(title = "Оформление") {
+            SettingsGroup(title = "Оформление", hint = "Тема и цвета. Сохраняются на телефоне") {
                 Text("Тема", style = MaterialTheme.typography.labelLarge)
-                SegmentedRow(
-                    options = listOf("Системная", "Светлая", "Тёмная"),
-                    selected = state.themeMode,
-                    onPick = vm::setThemeMode,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf("Системная", "Светлая", "Тёмная").forEachIndexed { index, label ->
+                        FilterChip(
+                            selected = state.themeMode == index,
+                            onClick = { vm.setThemeMode(index) },
+                            label = { Text(label) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
                 ColorRow(
                     title = "Акцент",
+                    hint = "Кнопки, полоса прогресса, аватар",
                     colors = ACCENT_CHOICES,
                     selected = state.accentColor,
                     onPick = vm::setAccentColor,
                 )
                 ColorRow(
                     title = "Заливка блоков",
+                    hint = "Фон карточек",
                     colors = CARD_CHOICES,
                     selected = state.cardColor,
                     onPick = vm::setCardColor,
                 )
                 ColorRow(
                     title = "Цвет текста",
+                    hint = "Основной текст на экране",
                     colors = TEXT_CHOICES,
                     selected = state.textColor,
                     onPick = vm::setTextColor,
@@ -261,7 +411,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 }
             }
 
-            SettingsGroup(title = "Обновление") {
+            SettingsGroup(title = "Обновление", hint = "Загрузка данных таблицы") {
                 SwitchRow(
                     label = "Показывать сохранённые данные без сети",
                     checked = state.offlineMode,
@@ -274,11 +424,19 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 )
                 if (state.autoUpdate) {
                     Text("Как часто обновлять, часов", style = MaterialTheme.typography.labelLarge)
-                    SegmentedRow(
-                        options = INTERVALS.map { "$it" },
-                        selected = INTERVALS.indexOf(state.intervalHours),
-                        onPick = { index -> vm.setInterval(INTERVALS[index]) },
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        INTERVALS.forEach { hours ->
+                            FilterChip(
+                                selected = state.intervalHours == hours,
+                                onClick = { vm.setInterval(hours) },
+                                label = { Text("$hours") },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
                     Text(
                         "Система может немного сдвигать обновления, чтобы экономить батарею.",
                         style = MaterialTheme.typography.bodySmall,
@@ -309,98 +467,42 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
     }
 }
 
-/** Превью оформления: сумма выбранного сотрудника или пример, если сотрудник не выбран. */
-@Composable
-private fun SettingsPreview(state: UiState) {
-    val employee = state.selected
-    DesignCard(padding = 16.dp, verticalSpacing = 8.dp) {
-        Text(
-            "ПРЕДПРОСМОТР",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            employee?.currentPay?.rub() ?: "—",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-        )
-        val progress = employee?.let {
-            if (it.forecastPay > 0) (it.currentPay / it.forecastPay).toFloat().coerceIn(0f, 1f) else 0f
-        } ?: 0f
-        ProgressBar(progress)
-        Text(
-            if (employee != null) "С начала месяца · прогноз ${employee.forecastPay.rub()}"
-            else "Выберите сотрудника на главном экране",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/** Группа настроек: заголовок капсом и карточка с содержимым. */
+/** Группа настроек: заголовок, пояснение и карточка с содержимым. */
 @Composable
 private fun SettingsGroup(
     title: String,
+    hint: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
+        Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            hint?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         DesignCard(verticalSpacing = 12.dp, padding = 16.dp, content = content)
     }
 }
 
-/** Сегментированный переключатель: одна активная кнопка в пилюле. */
-@Composable
-private fun SegmentedRow(options: List<String>, selected: Int, onPick: (Int) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        options.forEachIndexed { index, label ->
-            val active = index == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(34.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(
-                        if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
-                    )
-                    .clickable { onPick(index) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
-                    color = if (active) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
 /**
- * Строка цветов с горизонтальной прокруткой. Первый цвет в [colors] — по умолчанию и хранится как 0.
+ * Ряд цветных кружков с подписью. Первый цвет в [colors] — по умолчанию и сохраняется как 0.
  */
 @Composable
-private fun ColorRow(title: String, colors: List<Int>, selected: Int, onPick: (Int) -> Unit) {
+private fun ColorRow(title: String, hint: String, colors: List<Int>, selected: Int, onPick: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge)
+        Text(
+            hint,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(vertical = 4.dp, horizontal = 2.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             colors.forEachIndexed { index, argb ->
@@ -408,14 +510,13 @@ private fun ColorRow(title: String, colors: List<Int>, selected: Int, onPick: (I
                 val isSelected = selected == stored || (selected == 0 && index == 0)
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(Color(argb))
+                        .size(36.dp)
+                        .background(Color(argb), CircleShape)
                         .border(
-                            width = if (isSelected) 2.dp else 1.dp,
+                            width = if (isSelected) 3.dp else 1.dp,
                             color = if (isSelected) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.outline,
-                            shape = RoundedCornerShape(11.dp),
+                            shape = CircleShape,
                         )
                         .clickable { onPick(stored) },
                 )
