@@ -79,7 +79,10 @@ import kotlin.math.abs
 private val DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 private val INTERVALS = listOf(1, 3, 6, 12, 24)
 
-/** Светлая палитра дизайна D: тёплый фон, белые карточки, оранжевый акцент. */
+/**
+ * Светлая тема: всё белое, акцент оранжевый. Все контейнеры Material 3 заданы явно,
+ * чтобы ни один элемент не брал лавандовый цвет по умолчанию.
+ */
 private val DesignLight = lightColorScheme(
     primary = Color(0xFFE65100),
     onPrimary = Color(0xFFFFFFFF),
@@ -87,15 +90,25 @@ private val DesignLight = lightColorScheme(
     onPrimaryContainer = Color(0xFF3A1500),
     secondary = Color(0xFF8C7566),
     onSecondary = Color(0xFFFFFFFF),
-    background = Color(0xFFFFF9F5),
+    secondaryContainer = Color(0xFFFFEBDD),
+    onSecondaryContainer = Color(0xFF3A1500),
+    tertiary = Color(0xFF8A5A3C),
+    background = Color(0xFFFFFFFF),
     onBackground = Color(0xFF21170F),
     surface = Color(0xFFFFFFFF),
     onSurface = Color(0xFF21170F),
-    surfaceVariant = Color(0xFFFFEBDD),
+    surfaceVariant = Color(0xFFFFF3EA),
     onSurfaceVariant = Color(0xFF8C7566),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFFFFFFF),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFFFFFFF),
+    surfaceContainerHighest = Color(0xFFFFFFFF),
     outline = Color(0xFFF0DCCD),
+    outlineVariant = Color(0xFFF0DCCD),
     error = Color(0xFFB3261E),
-    tertiary = Color(0xFF8A5A3C),
 )
 
 private enum class Screen { MAIN, SETTINGS, PREMIUMS }
