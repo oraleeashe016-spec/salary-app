@@ -9,3 +9,7 @@ local.properties
 *.xlsx
 *.xls
 *.csv
+
+# Ключи подписи
+*.jks
+*.keystore

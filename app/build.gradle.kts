@@ -16,9 +16,27 @@ android {
         versionName = "1.0"
     }
 
+    // Подпись: ключ берётся из переменных окружения (GitHub Secrets).
+    // Без них сборка подписывается отладочным ключом, и обновления поверх не ставятся.
+    signingConfigs {
+        create("release") {
+            System.getenv("KEYSTORE_PATH")?.let { path ->
+                storeFile = file(path)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = if (System.getenv("KEYSTORE_PATH") != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 
