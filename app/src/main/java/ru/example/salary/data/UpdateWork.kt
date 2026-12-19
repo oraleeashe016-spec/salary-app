@@ -66,8 +66,11 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     Notifier.notifyChanged(applicationContext, result.changed, settings.selectedEmployee)
                 }
                 Result.success()
+            } catch (e: java.io.IOException) {
+                // Нет сети: WorkManager повторит попытку с паузой.
+                Result.retry()
             } catch (e: Exception) {
-                // Ошибки сети или таблицы не должны плодить повторы: попробуем на следующем интервале.
+                // Некорректная ссылка или таблица: ждём следующего интервала.
                 Result.success()
             }
         }

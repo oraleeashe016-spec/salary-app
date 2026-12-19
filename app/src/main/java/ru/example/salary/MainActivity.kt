@@ -5,7 +5,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -67,6 +70,25 @@ private val INTERVALS = listOf(1, 3, 6, 12, 24)
 
 private enum class Screen { MAIN, SETTINGS, PREMIUMS }
 
+private const val SWIPE_THRESHOLD_PX = 120f
+
+/** Свайп влево/вправо по экрану. Порог — 120 пикселей суммарного смещения. */
+private fun Modifier.horizontalSwipe(onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit): Modifier =
+    this.pointerInput(onSwipeLeft, onSwipeRight) {
+        var total = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { total = 0f },
+            onDragEnd = {
+                when {
+                    total <= -SWIPE_THRESHOLD_PX -> onSwipeLeft()
+                    total >= SWIPE_THRESHOLD_PX -> onSwipeRight()
+                }
+            },
+            onDragCancel = { total = 0f },
+            onHorizontalDrag = { _, dragAmount -> total += dragAmount },
+        )
+    }
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -94,6 +116,9 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
     LaunchedEffect(Unit) {
         if (state.link.isBlank()) go(Screen.SETTINGS)
     }
+
+    // Кнопка «Назад» на настройках и премиях возвращает на главную, а не закрывает приложение.
+    BackHandler(enabled = screen != Screen.MAIN) { go(Screen.MAIN) }
 
     when (screen) {
         Screen.MAIN -> MainScreen(
@@ -148,7 +173,12 @@ private fun MainScreen(
             modifier = Modifier
                 .padding(padding)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .fillMaxSize(),
+                .fillMaxSize()
+                // Свайп влево — премии выбранного сотрудника, вправо — настройки.
+                .horizontalSwipe(
+                    onSwipeLeft = { if (state.selected != null) onOpenPremiums() },
+                    onSwipeRight = onOpenSettings,
+                ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -206,7 +236,9 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 .padding(padding)
                 .padding(16.dp)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                // Свайп вправо — назад на главную.
+                .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("Таблица", style = MaterialTheme.typography.titleMedium)
@@ -328,7 +360,9 @@ private fun PremiumScreen(employee: Employee, onBack: () -> Unit) {
                 .padding(padding)
                 .padding(16.dp)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                // Свайп вправо — назад на главную.
+                .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(employee.name, style = MaterialTheme.typography.titleLarge)
