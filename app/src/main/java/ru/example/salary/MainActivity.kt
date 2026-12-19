@@ -373,6 +373,8 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            SettingsPreview(state)
+
             SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату") {
                 OutlinedTextField(
                     value = draftLink,
@@ -494,6 +496,36 @@ private fun SettingsGroup(
             }
         }
         DesignCard(verticalSpacing = 12.dp, padding = 16.dp, content = content)
+    }
+}
+
+/** Превью оформления: сумма выбранного сотрудника или прочерк, если сотрудник не выбран. */
+@Composable
+private fun SettingsPreview(state: UiState) {
+    val employee = state.selected
+    DesignCard(padding = 16.dp, verticalSpacing = 8.dp) {
+        Text(
+            "ПРЕДПРОСМОТР",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            employee?.currentPay?.rub() ?: "—",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        )
+        val progress = if (employee != null && employee.forecastPay > 0) {
+            (employee.currentPay / employee.forecastPay).toFloat().coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+        ProgressBar(progress)
+        Text(
+            if (employee != null) "С начала месяца · прогноз ${employee.forecastPay.rub()}"
+            else "Выберите сотрудника на главном экране",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
