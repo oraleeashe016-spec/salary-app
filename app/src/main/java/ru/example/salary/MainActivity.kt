@@ -95,7 +95,7 @@ private fun MainScreen(state: UiState, vm: MainViewModel, onOpenSettings: () -> 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Моя зарплата") },
+                title = { Text("DNS Зарплата") },
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = "Настройки")
