@@ -7,12 +7,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,15 +23,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.List as ListIcon
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -39,14 +42,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Button
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +60,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,10 +71,30 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.example.salary.data.DayEarning
 import ru.example.salary.data.Employee
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.abs
 
 private val DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 private val INTERVALS = listOf(1, 3, 6, 12, 24)
+
+/** Светлая палитра дизайна D: тёплый фон, белые карточки, оранжевый акцент. */
+private val DesignLight = lightColorScheme(
+    primary = Color(0xFFE65100),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFFFEBDD),
+    onPrimaryContainer = Color(0xFF3A1500),
+    secondary = Color(0xFF8C7566),
+    onSecondary = Color(0xFFFFFFFF),
+    background = Color(0xFFFFF9F5),
+    onBackground = Color(0xFF21170F),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF21170F),
+    surfaceVariant = Color(0xFFFFEBDD),
+    onSurfaceVariant = Color(0xFF8C7566),
+    outline = Color(0xFFF0DCCD),
+    error = Color(0xFFB3261E),
+    tertiary = Color(0xFF8A5A3C),
+)
 
 private enum class Screen { MAIN, SETTINGS, PREMIUMS }
 
@@ -93,7 +121,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            MaterialTheme(
+                colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else DesignLight,
+            ) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     SalaryScreen()
                 }
@@ -155,12 +185,22 @@ private fun MainScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("DNS Зарплата") },
+                title = { Text("DNS Зарплата", style = MaterialTheme.typography.titleLarge) },
                 actions = {
-                    if (state.selected != null) {
-                        IconButton(onClick = onOpenPremiums) {
-                            Icon(Icons.Filled.ListIcon, contentDescription = "Премии по категориям")
-                        }
+                    val dataTime = state.dataTime
+                    if (state.offline && dataTime != null) {
+                        Text(
+                            "офлайн · ${dataTime.formatTime()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    RoundedCornerShape(50),
+                                )
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = "Настройки")
@@ -182,14 +222,6 @@ private fun MainScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            val dataTime = state.dataTime
-            if (state.offline && dataTime != null) {
-                Text(
-                    "Нет сети. Показаны данные от ${dataTime.formatTime()}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-            }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             val selected = state.selected
@@ -200,6 +232,7 @@ private fun MainScreen(
                     employee = selected,
                     earnings = state.earnings,
                     dataTime = state.dataTime,
+                    onOpenPremiums = onOpenPremiums,
                     onBack = vm::clearSelection,
                 )
             }
@@ -372,14 +405,9 @@ private fun PremiumScreen(employee: Employee, onBack: () -> Unit) {
             )
 
             if (common != null || fixed != null) {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        common?.let { InfoRow("Общая премия", it.rub()) }
-                        fixed?.let { InfoRow("Фикс за уровень", it.rub()) }
-                    }
+                DesignCard {
+                    common?.let { InfoRow("Общая премия", it.rub()) }
+                    fixed?.let { InfoRow("Фикс за уровень", it.rub()) }
                 }
             }
 
@@ -387,13 +415,8 @@ private fun PremiumScreen(employee: Employee, onBack: () -> Unit) {
             if (categories.isEmpty()) {
                 Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium)
             } else {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        categories.forEach { InfoRow(it.name, it.amount.rub()) }
-                    }
+                DesignCard {
+                    categories.forEach { InfoRow(it.name, it.amount.rub()) }
                 }
             }
         }
@@ -445,126 +468,250 @@ private fun ColumnScope.EmployeeDetails(
     employee: Employee,
     earnings: List<DayEarning>,
     dataTime: Long?,
+    onOpenPremiums: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Text(employee.name, style = MaterialTheme.typography.titleLarge)
-    Text(
-        "${employee.store} · ${employee.role}",
-        style = MaterialTheme.typography.bodyMedium,
-    )
-
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text("С начала месяца", style = MaterialTheme.typography.labelLarge)
-            Text(employee.currentPay.rub(), style = MaterialTheme.typography.headlineMedium)
-            InfoRow("Прогноз на месяц", employee.forecastPay.rub())
-            InfoRow("Оклад", employee.baseSalary.rub())
-            InfoRow(
-                "Часы: график / табель",
-                "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
-            )
-            dataTime?.let { InfoRow("Данные от", it.formatTime()) }
-        }
-    }
-
-    // Сравнение дней: среднее, лучший день и отклонение каждого дня от среднего.
+    // Сравнение дней: среднее и отклонение каждого дня от него.
     val worked = earnings.filter { it.amount != null }
     val average = worked.mapNotNull { it.amount }.average().takeIf { worked.isNotEmpty() }
-    val best = worked.maxByOrNull { it.amount ?: 0.0 }
     val maxAbs = worked.maxOfOrNull { abs(it.amount ?: 0.0) } ?: 0.0
 
-    if (average != null && best != null) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+    LazyColumn(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                InfoRow("Среднее за день", average.rub())
-                InfoRow(
-                    "Лучший день",
-                    "${best.date.format(DATE_FMT)} · ${(best.amount ?: 0.0).rub()}",
-                )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        initials(employee.name),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                Column {
+                    Text(employee.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${employee.store} · ${employee.role}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
-    }
 
-    Text("По дням", style = MaterialTheme.typography.titleMedium)
-    if (earnings.isEmpty()) {
-        Text(
-            "Заработок по дням появится, когда приложение откроется во второй раз.",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
+        item {
+            DesignCard(padding = 20.dp, verticalSpacing = 12.dp) {
+                Text(
+                    "С начала месяца",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    employee.currentPay.rub(),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+                val progress = if (employee.forecastPay > 0) {
+                    (employee.currentPay / employee.forecastPay).toFloat().coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                ProgressBar(progress)
+                InfoRow("Прогноз на месяц", employee.forecastPay.rub(), emphasized = true)
+            }
+        }
 
-    LazyColumn(modifier = Modifier.weight(1f)) {
-        items(earnings, key = { it.date.toString() }) { day ->
-            val amount = day.amount
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DesignCard(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Часы: график / табель",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                DesignCard(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Оклад",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(employee.baseSalary.rub(), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+
+        item {
+            DesignCard(modifier = Modifier.clickable { onOpenPremiums() }) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(day.date.format(DATE_FMT), style = MaterialTheme.typography.bodyLarge)
-                    Text(amount?.rub() ?: "—", style = MaterialTheme.typography.bodyLarge)
-                }
-                if (amount != null && average != null) {
-                    val diff = amount - average
-                    val sign = if (diff >= 0) "+" else "−"
-                    Text(
-                        "$sign${abs(diff).rub()} к среднему",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (diff >= 0) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.error,
-                    )
-                }
-                day.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                if (amount != null && maxAbs > 0) {
-                    val fraction = (abs(amount) / maxAbs).toFloat().coerceIn(0f, 1f)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .background(
-                                MaterialTheme.colorScheme.surfaceVariant,
-                                RoundedCornerShape(3.dp),
-                            ),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(fraction)
-                                .height(6.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.primary,
-                                    RoundedCornerShape(3.dp),
-                                ),
-                        )
-                    }
+                    Text("Премии по категориям", style = MaterialTheme.typography.titleSmall)
+                    Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
-            HorizontalDivider()
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("По дням", style = MaterialTheme.typography.titleMedium)
+                average?.let {
+                    Text(
+                        "среднее ${it.rub()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        if (earnings.isEmpty()) {
+            item {
+                Text(
+                    "Заработок по дням появится, когда приложение откроется во второй раз.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        items(earnings, key = { it.date.toString() }) { day ->
+            val amount = day.amount
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(day.date.format(DATE_FMT), style = MaterialTheme.typography.bodyLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (amount != null && average != null) {
+                            DiffBadge(amount - average)
+                            Text("  ")
+                        }
+                        Text(amount?.rub() ?: "—", style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                day.note?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (amount != null && maxAbs > 0) {
+                    ProgressBar((abs(amount) / maxAbs).toFloat().coerceIn(0f, 1f))
+                }
+            }
+        }
+
+        item {
+            OutlinedButton(
+                onClick = onBack,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            ) {
+                Text("Сменить сотрудника")
+            }
         }
     }
+}
 
-    TextButton(onClick = onBack) {
-        Text("Выбрать другого сотрудника")
+/** Белая карточка с тонкой рамкой и скруглением, как в дизайне D. */
+@Composable
+private fun DesignCard(
+    modifier: Modifier = Modifier,
+    padding: androidx.compose.ui.unit.Dp = 16.dp,
+    verticalSpacing: androidx.compose.ui.unit.Dp = 6.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .padding(padding),
+        verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+        content = content,
+    )
+}
+
+@Composable
+private fun ProgressBar(fraction: Float) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(3.dp)),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction)
+                .height(6.dp)
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp)),
+        )
     }
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+private fun DiffBadge(diff: Double) {
+    val positive = diff >= 0
+    val text = (if (positive) "+" else "−") + plainNumber(abs(diff))
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = if (positive) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .background(
+                if (positive) Color(0xFFE8F5E9) else Color(0xFFFDECEA),
+                RoundedCornerShape(6.dp),
+            )
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
+}
+
+@Composable
+private fun InfoRow(label: String, value: String, emphasized: Boolean = false) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Text(value, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (emphasized) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (emphasized) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+        )
     }
 }
+
+private fun initials(name: String): String =
+    name.split(" ").filter { it.isNotBlank() }.take(2)
+        .mapNotNull { it.firstOrNull() }
+        .joinToString("")
+        .uppercase()
+
+private fun plainNumber(value: Double): String =
+    String.format(Locale.forLanguageTag("ru-RU"), "%,.0f", value)
