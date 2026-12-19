@@ -83,8 +83,9 @@ object SheetRepository {
     fun download(url: String): ByteArray {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 30_000
+            conn.connectTimeout = 30_000
+            // Вся книга экспортируется целиком и может грузиться долго.
+            conn.readTimeout = 180_000
             conn.instanceFollowRedirects = true
             val code = conn.responseCode
             if (code !in 200..299) {
