@@ -12,10 +12,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,39 +89,11 @@ private fun Modifier.horizontalSwipe(onSwipeLeft: () -> Unit, onSwipeRight: () -
         )
     }
 
-private val OrangeLight = lightColorScheme(
-    primary = Color(0xFFE65100),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFFDBC9),
-    onPrimaryContainer = Color(0xFF3A1200),
-    secondary = Color(0xFF8D5A3B),
-    secondaryContainer = Color(0xFFFFE3D1),
-    tertiary = Color(0xFFB45309),
-    background = Color(0xFFFFF8F4),
-    surface = Color(0xFFFFF8F4),
-    surfaceVariant = Color(0xFFF3E0D6),
-)
-
-private val OrangeDark = darkColorScheme(
-    primary = Color(0xFFFFB68A),
-    onPrimary = Color(0xFF5A1F00),
-    primaryContainer = Color(0xFF7A3000),
-    onPrimaryContainer = Color(0xFFFFDBC9),
-    secondary = Color(0xFFE6BFA6),
-    secondaryContainer = Color(0xFF5A3D2A),
-    tertiary = Color(0xFFFFB74D),
-    background = Color(0xFF1E1410),
-    surface = Color(0xFF1E1410),
-    surfaceVariant = Color(0xFF4A3A30),
-)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(
-                colorScheme = if (isSystemInDarkTheme()) OrangeDark else OrangeLight,
-            ) {
+            MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     SalaryScreen()
                 }
