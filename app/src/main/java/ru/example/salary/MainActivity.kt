@@ -55,6 +55,10 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.material3.Slider
+import kotlin.math.roundToInt
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -226,8 +230,10 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
     MaterialTheme(
         colorScheme = appColorScheme(dark, state.accentColor, state.cardColor, state.textColor),
     ) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            SalaryScreen(vm = vm)
+        CompositionLocalProvider(LocalCardAlpha provides state.cardAlpha / 100f) {
+            Surface(modifier = Modifier.fillMaxSize()) {
+                SalaryScreen(vm = vm)
+            }
         }
     }
 }
@@ -438,6 +444,17 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                     selected = state.cardColor,
                     onPick = vm::setCardColor,
                 )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "Прозрачность заливки · ${state.cardAlpha}%",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Slider(
+                        value = state.cardAlpha.toFloat(),
+                        onValueChange = { vm.setCardAlpha(it.roundToInt()) },
+                        valueRange = 20f..100f,
+                    )
+                }
                 ColorRow(
                     title = "Цвет текста",
                     hint = "Основной текст на экране",
@@ -977,6 +994,9 @@ private fun DayScreen(
 
 private fun Double.signedRub(): String = (if (this >= 0) "+" else "−") + abs(this).rub()
 
+/** Непрозрачность заливки блоков (0.2–1.0), задаётся в настройках. */
+val LocalCardAlpha = compositionLocalOf { 1f }
+
 /** Белая карточка с тонкой рамкой и скруглением, как в дизайне D. */
 @Composable
 private fun DesignCard(
@@ -990,7 +1010,7 @@ private fun DesignCard(
         modifier = modifier
             .fillMaxWidth()
             .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .background(MaterialTheme.colorScheme.surface, shape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current), shape)
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing),
         content = content,
