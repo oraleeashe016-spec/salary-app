@@ -480,7 +480,7 @@ private fun HomeHeader(state: UiState, onOpenSettings: () -> Unit) {
         ) {
             Text(
                 "DNS",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
                 color = Color.White,
             )
@@ -490,7 +490,7 @@ private fun HomeHeader(state: UiState, onOpenSettings: () -> Unit) {
                     .size(1.dp, 16.dp)
                     .background(Color.White.copy(alpha = 0.6f)),
             )
-            Text("Зарплата", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            Text("Зарплата", style = MaterialTheme.typography.titleLarge, color = Color.White)
         }
         Box(modifier = Modifier.weight(1f))
         Box(
@@ -1010,11 +1010,12 @@ private fun ColumnScope.EmployeeDetails(
                         Text(
                             employee.currentPay.rub(),
                             modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 38.sp),
+                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp),
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                             maxLines = 1,
+                            softWrap = false,
                         )
-                        WalletIllustration(modifier = Modifier.size(140.dp, 104.dp))
+                        WalletIllustration(modifier = Modifier.size(120.dp, 92.dp))
                     }
                     val progress = if (employee.forecastPay > 0) {
                         (employee.currentPay / employee.forecastPay).toFloat().coerceIn(0f, 1f)
@@ -1057,14 +1058,14 @@ private fun ColumnScope.EmployeeDetails(
                             modifier = Modifier.size(24.dp),
                         )
                         Text(
-                            "Часы: график / табель",
+                            "Часы:\nграфик / табель",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Text(
                         "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                 }
@@ -1087,7 +1088,7 @@ private fun ColumnScope.EmployeeDetails(
                     }
                     Text(
                         employee.baseSalary.rub(),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                 }
@@ -1117,8 +1118,8 @@ private fun ColumnScope.EmployeeDetails(
                     tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .requiredSize(96.dp)
-                        .offset(x = 24.dp),
+                        .requiredSize(80.dp)
+                        .offset(x = 28.dp),
                 )
                 Row(
                     modifier = Modifier
