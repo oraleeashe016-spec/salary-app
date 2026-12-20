@@ -629,7 +629,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                     enabled = draftSchedule.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Сохранить ссылку")
+                    Text("Сохранить и обновить")
                 }
             }
 
