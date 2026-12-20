@@ -1025,7 +1025,11 @@ private fun ColumnScope.EmployeeDetails(
                             maxLines = 1,
                             softWrap = false,
                         )
-                        WalletIllustration(modifier = Modifier.size(76.dp, 60.dp))
+                        Image(
+                            painter = painterResource(R.drawable.ic_coins_stack),
+                            contentDescription = null,
+                            modifier = Modifier.size(96.dp, 60.dp),
+                        )
                     }
                     val progress = if (employee.forecastPay > 0) {
                         (employee.currentPay / employee.forecastPay).toFloat().coerceIn(0f, 1f)
