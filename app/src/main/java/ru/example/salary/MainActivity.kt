@@ -612,7 +612,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                     enabled = draftLink.isNotBlank() && !state.loading,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Сохранить и обновить")
+                    Text(if (state.loading) "Обновляем…" else "Сохранить и обновить")
                 }
             }
 
@@ -631,6 +631,13 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 ) {
                     Text("Сохранить и обновить")
                 }
+                // Статус: видно, загрузился ли график после сохранения ссылки.
+                Text(
+                    if (state.schedule.isEmpty()) "График пока не загружен"
+                    else "Загружено дней: ${state.schedule.size}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             SettingsGroup(title = "Оформление", hint = "Тема и цвета. Сохраняются на телефоне") {
