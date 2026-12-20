@@ -984,8 +984,8 @@ private fun ColumnScope.EmployeeDetails(
                                 center = Offset(size.width + 30.dp.toPx(), 30.dp.toPx()),
                             )
                         }
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1010,12 +1010,12 @@ private fun ColumnScope.EmployeeDetails(
                         Text(
                             employee.currentPay.rub(),
                             modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp),
+                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
                         )
-                        WalletIllustration(modifier = Modifier.size(104.dp, 80.dp))
+                        WalletIllustration(modifier = Modifier.size(88.dp, 68.dp))
                     }
                     val progress = if (employee.forecastPay > 0) {
                         (employee.currentPay / employee.forecastPay).toFloat().coerceIn(0f, 1f)
@@ -1046,17 +1046,17 @@ private fun ColumnScope.EmployeeDetails(
                 modifier = Modifier.height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight(), padding = 14.dp) {
                     Row(
-                        modifier = Modifier.height(40.dp),
+                        modifier = Modifier.height(36.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
                             IconClock,
                             contentDescription = null,
                             tint = Color(0xFF7B4DDA),
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                         Text(
                             "Часы:\nграфик / табель",
@@ -1066,21 +1066,21 @@ private fun ColumnScope.EmployeeDetails(
                     }
                     Text(
                         "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                 }
-                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight(), padding = 14.dp) {
                     Row(
-                        modifier = Modifier.height(40.dp),
+                        modifier = Modifier.height(36.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
                             IconCoins,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                         Text(
                             "Оклад",
@@ -1090,7 +1090,7 @@ private fun ColumnScope.EmployeeDetails(
                     }
                     Text(
                         employee.baseSalary.rub(),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                 }
@@ -1102,7 +1102,7 @@ private fun ColumnScope.EmployeeDetails(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(68.dp)
+                    .height(60.dp)
                     .shadow(3.dp, shape, clip = false)
                     .clip(shape)
                     .background(
