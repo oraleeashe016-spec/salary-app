@@ -14,7 +14,7 @@ class XlsxSheet(val title: String, val rows: Map<Int, Map<Int, String>>)
  */
 object XlsxReader {
 
-    fun readVisibleSheets(bytes: ByteArray): List<XlsxSheet> {
+    fun readVisibleSheets(bytes: ByteArray, includeHidden: Boolean = false): List<XlsxSheet> {
         val files = unzip(bytes)
         val shared = parseSharedStrings(files["xl/sharedStrings.xml"])
         val rels = parseRelationships(
@@ -30,7 +30,7 @@ object XlsxReader {
                 val name = p.getAttributeValue(null, "name")
                 val state = p.getAttributeValue(null, "state") ?: "visible"
                 val target = attr(p, "id")?.let { rels[it] }
-                if (name != null && state == "visible" && target != null) {
+                if (name != null && (includeHidden || state == "visible") && target != null) {
                     visible += name to target
                 }
             }

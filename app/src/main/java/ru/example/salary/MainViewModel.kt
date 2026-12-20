@@ -16,11 +16,15 @@ import ru.example.salary.data.DataUpdater
 import ru.example.salary.data.DayEarning
 import ru.example.salary.data.Employee
 import ru.example.salary.data.EmployeeCache
+import ru.example.salary.data.ScheduleDay
+import ru.example.salary.data.ScheduleParser
 import ru.example.salary.data.SheetRepository
 import ru.example.salary.data.SnapshotStore
+import ru.example.salary.data.XlsxReader
 import ru.example.salary.data.dailyEarnings
 import ru.example.salary.data.dailyPremiums
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -29,6 +33,7 @@ import java.util.Locale
 data class UiState(
     val link: String = "",
     val scheduleLink: String = "",
+    val schedule: List<ScheduleDay> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
     /** Когда данные получены из таблицы (мс с 1970). */
@@ -102,6 +107,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val clean = link.trim()
         settings.scheduleLink = clean
         _state.update { it.copy(scheduleLink = clean) }
+    }
+
+    /** Загружает график выбранного сотрудника за текущий месяц. Без ссылки или сотрудника — пусто. */
+    fun loadSchedule() {
+        val current = _state.value
+        val name = current.selected?.name
+        val url = SheetRepository.exportUrl(current.scheduleLink)
+        if (name == null || url == null) {
+            _state.update { it.copy(schedule = emptyList()) }
+            return
+        }
+        viewModelScope.launch {
+            val days = withContext(Dispatchers.IO) {
+                runCatching {
+                    val sheets = XlsxReader.readVisibleSheets(SheetRepository.download(url), includeHidden = true)
+                    ScheduleParser.parse(sheets, name, YearMonth.now(ZoneId.systemDefault()))
+                }.getOrDefault(emptyList())
+            }
+            _state.update { it.copy(schedule = days) }
+        }
     }
 
     fun saveLinkAndRefresh(link: String) {

@@ -351,6 +351,8 @@ private fun MainScreen(
     onOpenDay: (LocalDate) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(0) }
+    // График грузится при выборе сотрудника и при смене ссылки на таблицу графика.
+    LaunchedEffect(state.selected?.name, state.scheduleLink) { vm.loadSchedule() }
     // Имя сотрудника, которого сменили кнопкой в шапке: «Назад» вернёт его.
     var previous by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(enabled = tab == 0 && state.selected == null && previous != null) {
@@ -1434,20 +1436,56 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
     }
     when (tab) {
         1 -> {
-            val scheduled = employee.scheduledHours
-            val timesheet = employee.timesheetHours
-            val progress = if (scheduled > 0) (timesheet / scheduled).toFloat().coerceIn(0f, 1f) else 0f
-            DesignCard(padding = 20.dp, verticalSpacing = 12.dp) {
-                IconTile(IconClock, Color(0xFF7C4DFF))
-                Text("График и табель", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "%.0f из %.0f часов".format(timesheet, scheduled),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                )
-                ProgressBar(progress)
-                InfoRow("По графику", "%.0f ч".format(scheduled))
-                InfoRow("По табелю", "%.0f ч".format(timesheet))
+            val days = state.schedule
+            if (days.isEmpty()) {
+                DesignCard(padding = 16.dp) {
+                    Text(
+                        "График за этот месяц пока не загружен. Проверьте ссылку на таблицу графика в настройках.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            } else {
+                val total = days.sumOf { it.hours }
+                val shifts = days.count { it.hours > 0 }
+                DesignCard(padding = 16.dp, verticalSpacing = 4.dp) {
+                    Text(
+                        "Итого за месяц",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "%.0f ч · смен %d".format(total, shifts),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    )
+                }
+                days.forEach { day ->
+                    DesignCard(padding = 12.dp, verticalSpacing = 2.dp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                day.date.format(DATE_FMT),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            )
+                            Text(
+                                day.code,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = if (day.hours > 0) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(
+                            day.note,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
         2 -> {
