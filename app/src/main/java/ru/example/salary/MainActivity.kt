@@ -355,7 +355,8 @@ private fun MainScreen(
         bottomBar = {
             BottomNav(
                 selected = tab,
-                onPick = { index -> tab = index },
+                // Четвёртая кнопка — настройки, экран открывается отдельно.
+                onPick = { index -> if (index == 3) onOpenSettings() else tab = index },
             )
         },
     ) { padding ->
@@ -371,7 +372,7 @@ private fun MainScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            HomeHeader(state = state, onOpenSettings = onOpenSettings)
+            HomeHeader(state = state, onChangeEmployee = vm::clearSelection)
             // Пометка офлайн вынесена из шапки, чтобы кнопка настроек всегда помещалась.
             state.dataTime?.takeIf { state.offline }?.let {
                 Text(
@@ -414,7 +415,7 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
         "Главная" to IconHome,
         "График" to IconCalendar,
         "Выплаты" to IconCard,
-        "Профиль" to IconPerson,
+        "Настройки" to Icons.Filled.Settings,
     )
     val shape = RoundedCornerShape(28.dp)
     Row(
@@ -456,7 +457,7 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
 
 /** Шапка главной: оранжевый логотип-пилюля, пометка офлайн и кнопка настроек. */
 @Composable
-private fun HomeHeader(state: UiState, onOpenSettings: () -> Unit) {
+private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -519,13 +520,14 @@ private fun HomeHeader(state: UiState, onOpenSettings: () -> Unit) {
                 .size(44.dp)
                 .shadow(3.dp, CircleShape, clip = false)
                 .background(MaterialTheme.colorScheme.surface, CircleShape)
-                .clickable { onOpenSettings() },
+                .clickable { onChangeEmployee() },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                Icons.Filled.Settings,
-                contentDescription = "Настройки",
+                IconPersonAdd,
+                contentDescription = "Сменить сотрудника",
                 tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp),
             )
         }
     }
@@ -1245,32 +1247,6 @@ private fun ColumnScope.EmployeeDetails(
             }
         }
 
-        item {
-            Button(
-                onClick = onBack,
-                shape = RoundedCornerShape(50),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        IconPersonAdd,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Text(
-                        "Сменить сотрудника",
-                        fontSize = 17.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    )
-                }
-            }
-        }
     }
 }
 
