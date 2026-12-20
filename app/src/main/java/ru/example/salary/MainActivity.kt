@@ -67,6 +67,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -458,6 +463,27 @@ private fun HomeHeader(state: UiState, onOpenSettings: () -> Unit) {
                 modifier = Modifier
                     .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .shadow(3.dp, CircleShape, clip = false)
+                .background(MaterialTheme.colorScheme.surface, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                IconBell,
+                contentDescription = "Уведомления",
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 10.dp, end = 10.dp)
+                    .size(8.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
             )
         }
         Box(
@@ -914,7 +940,14 @@ private fun ColumnScope.EmployeeDetails(
 
         item {
             DesignCard(padding = 20.dp, verticalSpacing = 12.dp) {
-                IconTile(IconWallet, MaterialTheme.colorScheme.primary)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    IconTile(IconWallet, MaterialTheme.colorScheme.primary)
+                    Box(modifier = Modifier.weight(1f))
+                    WalletIllustration(modifier = Modifier.size(130.dp, 96.dp))
+                }
                 Text(
                     "С начала месяца",
                     style = MaterialTheme.typography.labelMedium,
@@ -1016,6 +1049,23 @@ private fun ColumnScope.EmployeeDetails(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (earnings.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .shadow(3.dp, CircleShape, clip = false)
+                            .background(MaterialTheme.colorScheme.surface, CircleShape)
+                            .clickable { onOpenDay(earnings.first().date) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            IconCalendar,
+                            contentDescription = "Последний день",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
             }
         }
 
@@ -1040,7 +1090,18 @@ private fun ColumnScope.EmployeeDetails(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(day.date.format(DATE_FMT), style = MaterialTheme.typography.bodyLarge)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            IconCalendar,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Text(day.date.format(DATE_FMT), style = MaterialTheme.typography.bodyLarge)
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (amount != null && average != null) {
                             DiffBadge(amount - average)
@@ -1195,6 +1256,9 @@ private val IconPersonAdd: ImageVector by lazy {
 private val IconChart: ImageVector by lazy {
     strokeIcon("chart", "M4 20V12 M10 20V6 M16 20v-9 M3 20h18")
 }
+private val IconBell: ImageVector by lazy {
+    strokeIcon("bell", "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4")
+}
 private val IconChevron: ImageVector by lazy {
     strokeIcon("chevron", "M9 6l6 6-6 6")
 }
@@ -1277,6 +1341,35 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
             ) {
                 Text("Открыть настройки", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             }
+        }
+    }
+}
+
+/** Иллюстрация из макета: оранжевая карта и монеты. */
+@Composable
+private fun WalletIllustration(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        rotate(degrees = -14f, pivot = Offset(w * 0.5f, h * 0.5f)) {
+            drawRoundRect(
+                brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color(0xFFFF8A2B), Color(0xFFFF5A00)),
+                ),
+                topLeft = Offset(w * 0.08f, h * 0.22f),
+                size = Size(w * 0.7f, h * 0.5f),
+                cornerRadius = CornerRadius(w * 0.08f),
+            )
+        }
+        val gold = Color(0xFFFFC233)
+        val coinW = w * 0.36f
+        val coinH = h * 0.16f
+        for (k in 0..2) {
+            drawOval(
+                color = gold,
+                topLeft = Offset(w * 0.5f, h * 0.7f - k * h * 0.1f),
+                size = Size(coinW, coinH),
+            )
         }
     }
 }
