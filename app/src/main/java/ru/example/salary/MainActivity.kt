@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -51,6 +53,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ColorScheme
@@ -237,6 +241,23 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Шрифт приложения: Work Sans (лицензия OFL, файлы в res/font). */
+private val WorkSansFamily = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(R.font.worksans_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(R.font.worksans_bold, androidx.compose.ui.text.font.FontWeight.Bold),
+)
+
+private val SalaryTypography: Typography = Typography().let { t ->
+    fun TextStyle.f() = copy(fontFamily = WorkSansFamily)
+    Typography(
+        displayLarge = t.displayLarge.f(), displayMedium = t.displayMedium.f(), displaySmall = t.displaySmall.f(),
+        headlineLarge = t.headlineLarge.f(), headlineMedium = t.headlineMedium.f(), headlineSmall = t.headlineSmall.f(),
+        titleLarge = t.titleLarge.f(), titleMedium = t.titleMedium.f(), titleSmall = t.titleSmall.f(),
+        bodyLarge = t.bodyLarge.f(), bodyMedium = t.bodyMedium.f(), bodySmall = t.bodySmall.f(),
+        labelLarge = t.labelLarge.f(), labelMedium = t.labelMedium.f(), labelSmall = t.labelSmall.f(),
+    )
+}
+
 @Composable
 private fun SalaryRoot(vm: MainViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -247,6 +268,7 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
     }
     MaterialTheme(
         colorScheme = appColorScheme(dark, state.accentColor, state.cardColor, state.textColor),
+        typography = SalaryTypography,
     ) {
         CompositionLocalProvider(LocalCardAlpha provides state.cardAlpha / 100f) {
             Surface(modifier = Modifier.fillMaxSize()) {
@@ -931,7 +953,7 @@ private fun ColumnScope.EmployeeDetails(
                     Text(
                         employee.name,
                         style = MaterialTheme.typography.titleMedium,
-                        fontSize = 18.sp,
+                        fontSize = 17.sp,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                     Text(
@@ -1019,8 +1041,11 @@ private fun ColumnScope.EmployeeDetails(
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                DesignCard(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1029,11 +1054,11 @@ private fun ColumnScope.EmployeeDetails(
                             IconClock,
                             contentDescription = null,
                             tint = Color(0xFF7B4DDA),
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(24.dp),
                         )
                         Text(
                             "Часы: график / табель",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -1043,7 +1068,7 @@ private fun ColumnScope.EmployeeDetails(
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                 }
-                DesignCard(modifier = Modifier.weight(1f)) {
+                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1052,11 +1077,11 @@ private fun ColumnScope.EmployeeDetails(
                             IconCoins,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(24.dp),
                         )
                         Text(
                             "Оклад",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -1092,8 +1117,8 @@ private fun ColumnScope.EmployeeDetails(
                     tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .requiredSize(120.dp)
-                        .offset(x = 16.dp),
+                        .requiredSize(96.dp)
+                        .offset(x = 24.dp),
                 )
                 Row(
                     modifier = Modifier
@@ -1114,11 +1139,11 @@ private fun ColumnScope.EmployeeDetails(
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
-                    Icon(
-                        IconChevron,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp),
+                    Text(
+                        "›",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
