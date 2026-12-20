@@ -791,17 +791,16 @@ private fun ColorRow(title: String, hint: String, colors: List<Int>, selected: I
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(vertical = 4.dp, horizontal = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             colors.forEachIndexed { index, argb ->
                 val stored = if (index == 0) 0 else argb
                 val isSelected = selected == stored || (selected == 0 && index == 0)
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(11.dp))
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(Color(argb))
                         .border(
                             width = if (isSelected) 2.dp else 1.dp,
@@ -823,7 +822,11 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f).padding(end = 12.dp),
+        )
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }
