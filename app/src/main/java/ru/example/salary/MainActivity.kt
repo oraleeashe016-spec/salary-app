@@ -71,13 +71,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -988,14 +989,11 @@ private fun ColumnScope.EmployeeDetails(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
-                        .drawBehind {
-                            // Мягкая оранжевая подложка в правом верхнем углу, как в референсе.
-                            drawCircle(
-                                color = Color(0xFFFF9D19).copy(alpha = 0.14f),
-                                radius = 160.dp.toPx(),
-                                center = Offset(size.width + 30.dp.toPx(), 30.dp.toPx()),
-                            )
-                        }
+                        // Фон блока из референса: волна оранжевого цвета, без текста.
+                        .paint(
+                            painterResource(R.drawable.bg_block_wave),
+                            contentScale = ContentScale.Crop,
+                        )
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
