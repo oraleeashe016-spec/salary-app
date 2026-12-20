@@ -311,7 +311,18 @@ private fun MainScreen(
     onOpenSettings: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
 ) {
-    Scaffold { padding ->
+    var tab by rememberSaveable { mutableStateOf(0) }
+    Scaffold(
+        bottomBar = {
+            BottomNav(
+                selected = tab,
+                onPick = { index ->
+                    // «Профиль» пока открывает настройки, остальные разделы в разработке.
+                    if (index == 3) onOpenSettings() else tab = index
+                },
+            )
+        },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -325,6 +336,20 @@ private fun MainScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HomeHeader(state = state, onOpenSettings = onOpenSettings)
+            if (tab != 0) {
+                DesignCard {
+                    Text(
+                        if (tab == 1) "График" else "Выплаты",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        "Раздел пока в разработке.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                return@Column
+            }
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
@@ -339,6 +364,45 @@ private fun MainScreen(
                     onOpenPremiums = onOpenPremiums,
                     onOpenDay = onOpenDay,
                     onBack = vm::clearSelection,
+                )
+            }
+        }
+    }
+}
+
+/** Нижнее меню в стиле макета: активный пункт в светлой пилюле. */
+@Composable
+private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
+    val labels = listOf("Главная", "График", "Выплаты", "Профиль")
+    val shape = RoundedCornerShape(28.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .shadow(6.dp, shape, clip = false)
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        labels.forEachIndexed { index, label ->
+            val active = index == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    )
+                    .clickable { onPick(index) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+                    color = if (active) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -831,7 +895,7 @@ private fun ColumnScope.EmployeeDetails(
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(employee.name, style = MaterialTheme.typography.titleMedium)
                     Text(
                         "${employee.store} · ${employee.role}",
@@ -932,12 +996,10 @@ private fun ColumnScope.EmployeeDetails(
 
         items(earnings, key = { it.date.toString() }) { day ->
             val amount = day.amount
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenDay(day.date) }
-                    .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+            DesignCard(
+                modifier = Modifier.clickable { onOpenDay(day.date) },
+                padding = 14.dp,
+                verticalSpacing = 6.dp,
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
