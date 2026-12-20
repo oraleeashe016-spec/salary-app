@@ -634,7 +634,8 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 // Статус: видно, загрузился ли график после сохранения ссылки.
                 Text(
                     if (state.schedule.isEmpty()) "График пока не загружен"
-                    else "Загружено дней: ${state.schedule.size}",
+                    else "Загружено дней: ${state.schedule.size}" +
+                        (state.scheduleTime?.let { " · обновлено ${it.formatTime()}" } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

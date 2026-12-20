@@ -35,6 +35,8 @@ data class UiState(
     val scheduleLink: String = "",
     val schedule: List<ScheduleDay> = emptyList(),
     val scheduleLoading: Boolean = false,
+    /** Когда график загружен из таблицы (мс с 1970). */
+    val scheduleTime: Long? = null,
     val loading: Boolean = false,
     val error: String? = null,
     /** Когда данные получены из таблицы (мс с 1970). */
@@ -127,7 +129,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     ScheduleParser.parse(sheets, name, YearMonth.now(ZoneId.systemDefault()))
                 }.getOrDefault(emptyList())
             }
-            _state.update { it.copy(schedule = days, scheduleLoading = false) }
+            _state.update {
+                it.copy(
+                    schedule = days,
+                    scheduleLoading = false,
+                    scheduleTime = if (days.isNotEmpty()) System.currentTimeMillis() else it.scheduleTime,
+                )
+            }
         }
     }
 
