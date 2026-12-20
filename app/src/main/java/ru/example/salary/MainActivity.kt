@@ -363,10 +363,15 @@ private fun MainScreen(
     }
 }
 
-/** Нижнее меню в стиле макета: активный пункт в светлой пилюле. */
+/** Нижнее меню в стиле макета: иконка и подпись, активный пункт в светлой пилюле. */
 @Composable
 private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
-    val labels = listOf("Главная", "График", "Выплаты", "Профиль")
+    val items = listOf(
+        "Главная" to IconHome,
+        "График" to IconCalendar,
+        "Выплаты" to IconCard,
+        "Профиль" to IconPerson,
+    )
     val shape = RoundedCornerShape(28.dp)
     Row(
         modifier = Modifier
@@ -377,25 +382,28 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        labels.forEachIndexed { index, label ->
+        items.forEachIndexed { index, (label, icon) ->
             val active = index == selected
-            Box(
+            val tint = if (active) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .height(60.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(
                         if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                     )
                     .clickable { onPick(index) },
-                contentAlignment = Alignment.Center,
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
-                    color = if (active) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = tint,
                 )
             }
         }
@@ -896,6 +904,11 @@ private fun ColumnScope.EmployeeDetails(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                Icon(
+                    IconChevron,
+                    contentDescription = "Сменить сотрудника",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
@@ -918,7 +931,20 @@ private fun ColumnScope.EmployeeDetails(
                     0f
                 }
                 ProgressBar(progress)
-                InfoRow("Прогноз на месяц", employee.forecastPay.rub(), emphasized = true)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        IconCalendar,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Box(modifier = Modifier.weight(1f)) {
+                        InfoRow("Прогноз на месяц", employee.forecastPay.rub(), emphasized = true)
+                    }
+                }
             }
         }
 
@@ -980,7 +1006,7 @@ private fun ColumnScope.EmployeeDetails(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    IconTile(IconCalendar, MaterialTheme.colorScheme.primary, size = 32.dp)
+                    IconTile(IconChart, MaterialTheme.colorScheme.primary, size = 32.dp)
                     Text("По дням", style = MaterialTheme.typography.titleMedium)
                 }
                 average?.let {
@@ -1040,7 +1066,18 @@ private fun ColumnScope.EmployeeDetails(
                     .fillMaxWidth()
                     .height(56.dp),
             ) {
-                Text("Сменить сотрудника", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        IconPersonAdd,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Text("Сменить сотрудника", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                }
             }
         }
     }
@@ -1141,7 +1178,25 @@ private val IconCalendar: ImageVector by lazy {
     strokeIcon("calendar", "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4")
 }
 private val IconCoins: ImageVector by lazy {
-    strokeIcon("coins", "M9 8a6 3 0 1 0 0.01 0 M3 8v4c0 1.7 2.7 3 6 3s6-1.3 6-3V8 M15 12c3.3 0 6-1.3 6-3V13c0 1.7-2.7 3-6 3")
+    strokeIcon("coins", "M4 8a8 3 0 1 0 0.01 0 M4 8v4c0 1.7 3.6 3 8 3s8-1.3 8-3V8 M4 12v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4")
+}
+private val IconHome: ImageVector by lazy {
+    strokeIcon("home", "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z")
+}
+private val IconCard: ImageVector by lazy {
+    strokeIcon("card", "M3 6h18v12H3z M3 10h18 M7 15h4")
+}
+private val IconPerson: ImageVector by lazy {
+    strokeIcon("person", "M12 12a4 4 0 1 0 0.01 0 M4 20c1-4 4-6 8-6s7 2 8 6")
+}
+private val IconPersonAdd: ImageVector by lazy {
+    strokeIcon("person_add", "M12 12a4 4 0 1 0 0.01 0 M4 20c1-4 4-6 8-6s7 2 8 6 M19 8v6 M16 11h6")
+}
+private val IconChart: ImageVector by lazy {
+    strokeIcon("chart", "M4 20V12 M10 20V6 M16 20v-9 M3 20h18")
+}
+private val IconChevron: ImageVector by lazy {
+    strokeIcon("chevron", "M9 6l6 6-6 6")
 }
 
 /** Цветная плашка с иконкой. */
