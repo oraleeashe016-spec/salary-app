@@ -34,6 +34,7 @@ data class UiState(
     val link: String = "",
     val scheduleLink: String = "",
     val schedule: List<ScheduleDay> = emptyList(),
+    val scheduleLoading: Boolean = false,
     val loading: Boolean = false,
     val error: String? = null,
     /** Когда данные получены из таблицы (мс с 1970). */
@@ -118,6 +119,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(schedule = emptyList()) }
             return
         }
+        _state.update { it.copy(scheduleLoading = true) }
         viewModelScope.launch {
             val days = withContext(Dispatchers.IO) {
                 runCatching {
@@ -125,7 +127,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     ScheduleParser.parse(sheets, name, YearMonth.now(ZoneId.systemDefault()))
                 }.getOrDefault(emptyList())
             }
-            _state.update { it.copy(schedule = days) }
+            _state.update { it.copy(schedule = days, scheduleLoading = false) }
         }
     }
 

@@ -626,10 +626,10 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 )
                 Button(
                     onClick = { vm.saveScheduleLink(draftSchedule) },
-                    enabled = draftSchedule.isNotBlank(),
+                    enabled = draftSchedule.isNotBlank() && !state.scheduleLoading,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Сохранить и обновить")
+                    Text(if (state.scheduleLoading) "Обновляем…" else "Сохранить и обновить")
                 }
                 // Статус: видно, загрузился ли график после сохранения ссылки.
                 Text(
