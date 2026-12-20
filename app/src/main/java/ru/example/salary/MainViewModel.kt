@@ -37,6 +37,8 @@ data class UiState(
     val scheduleLoading: Boolean = false,
     /** Когда график загружен из таблицы (мс с 1970). */
     val scheduleTime: Long? = null,
+    /** Причина, по которой график не загрузился; null — ошибок нет. */
+    val scheduleError: String? = null,
     val loading: Boolean = false,
     val error: String? = null,
     /** Когда данные получены из таблицы (мс с 1970). */
@@ -110,6 +112,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val clean = link.trim()
         settings.scheduleLink = clean
         _state.update { it.copy(scheduleLink = clean) }
+        loadSchedule()
     }
 
     /** Загружает график выбранного сотрудника за текущий месяц. Без ссылки или сотрудника — пусто. */
@@ -118,23 +121,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val name = current.selected?.name
         val url = SheetRepository.exportUrl(current.scheduleLink)
         if (name == null || url == null) {
-            _state.update { it.copy(schedule = emptyList()) }
+            _state.update {
+                it.copy(
+                    schedule = emptyList(),
+                    scheduleError = if (current.scheduleLink.isBlank()) null
+                    else "Это не похоже на ссылку Google-таблицы графика",
+                )
+            }
             return
         }
-        _state.update { it.copy(scheduleLoading = true) }
+        _state.update { it.copy(scheduleLoading = true, scheduleError = null) }
         viewModelScope.launch {
-            val days = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val sheets = XlsxReader.readVisibleSheets(SheetRepository.download(url), includeHidden = true)
                     ScheduleParser.parse(sheets, name, YearMonth.now(ZoneId.systemDefault()))
-                }.getOrDefault(emptyList())
+                }
             }
-            _state.update {
-                it.copy(
-                    schedule = days,
-                    scheduleLoading = false,
-                    scheduleTime = if (days.isNotEmpty()) System.currentTimeMillis() else it.scheduleTime,
-                )
+            result.onSuccess { days ->
+                _state.update {
+                    it.copy(
+                        schedule = days,
+                        scheduleLoading = false,
+                        scheduleError = if (days.isEmpty()) "В графике не нашли ${name}" else null,
+                        scheduleTime = if (days.isNotEmpty()) System.currentTimeMillis() else it.scheduleTime,
+                    )
+                }
+            }.onFailure { e ->
+                _state.update {
+                    it.copy(
+                        scheduleLoading = false,
+                        scheduleError = e.message ?: "Не удалось загрузить график",
+                    )
+                }
             }
         }
     }

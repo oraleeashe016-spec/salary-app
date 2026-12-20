@@ -351,8 +351,8 @@ private fun MainScreen(
     onOpenDay: (LocalDate) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(0) }
-    // График грузится при выборе сотрудника и при смене ссылки на таблицу графика.
-    LaunchedEffect(state.selected?.name, state.scheduleLink) { vm.loadSchedule() }
+    // График грузится при выборе сотрудника; при смене ссылки — из saveScheduleLink.
+    LaunchedEffect(state.selected?.name) { vm.loadSchedule() }
     // Имя сотрудника, которого сменили кнопкой в шапке: «Назад» вернёт его.
     var previous by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(enabled = tab == 0 && state.selected == null && previous != null) {
@@ -632,6 +632,13 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                     Text(if (state.scheduleLoading) "Обновляем…" else "Сохранить и обновить")
                 }
                 // Статус: видно, загрузился ли график после сохранения ссылки.
+                state.scheduleError?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 Text(
                     if (state.schedule.isEmpty()) "График пока не загружен"
                     else "Загружено дней: ${state.schedule.size}" +
