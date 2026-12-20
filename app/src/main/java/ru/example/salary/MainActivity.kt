@@ -67,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -91,21 +92,21 @@ private val INTERVALS = listOf(1, 3, 6, 12, 24)
  * чтобы ни один элемент не брал лавандовый цвет по умолчанию.
  */
 private val DesignLight = lightColorScheme(
-    primary = Color(0xFFE65100),
+    primary = Color(0xFFFF6A00),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFFEBDD),
+    primaryContainer = Color(0xFFFFF0E6),
     onPrimaryContainer = Color(0xFF3A1500),
-    secondary = Color(0xFF8C7566),
+    secondary = Color(0xFF80838D),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFFFEBDD),
+    secondaryContainer = Color(0xFFFFF0E6),
     onSecondaryContainer = Color(0xFF3A1500),
     tertiary = Color(0xFF8A5A3C),
-    background = Color(0xFFFFFFFF),
-    onBackground = Color(0xFF21170F),
+    background = Color(0xFFF4F5F8),
+    onBackground = Color(0xFF1B1B1F),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF21170F),
-    surfaceVariant = Color(0xFFFFF3EA),
-    onSurfaceVariant = Color(0xFF8C7566),
+    onSurface = Color(0xFF1B1B1F),
+    surfaceVariant = Color(0xFFEDEEF2),
+    onSurfaceVariant = Color(0xFF80838D),
     surfaceBright = Color(0xFFFFFFFF),
     surfaceDim = Color(0xFFFFFFFF),
     surfaceContainerLowest = Color(0xFFFFFFFF),
@@ -113,8 +114,8 @@ private val DesignLight = lightColorScheme(
     surfaceContainer = Color(0xFFFFFFFF),
     surfaceContainerHigh = Color(0xFFFFFFFF),
     surfaceContainerHighest = Color(0xFFFFFFFF),
-    outline = Color(0xFFF0DCCD),
-    outlineVariant = Color(0xFFF0DCCD),
+    outline = Color(0xFFEAEAF0),
+    outlineVariant = Color(0xFFEAEAF0),
     error = Color(0xFFB3261E),
 )
 
@@ -302,7 +303,6 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScreen(
     state: UiState,
@@ -311,33 +311,7 @@ private fun MainScreen(
     onOpenSettings: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("DNS Зарплата", style = MaterialTheme.typography.titleLarge) },
-                actions = {
-                    val dataTime = state.dataTime
-                    if (state.offline && dataTime != null) {
-                        Text(
-                            "офлайн · ${dataTime.formatTime()}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier
-                                .padding(end = 8.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.primaryContainer,
-                                    RoundedCornerShape(50),
-                                )
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                        )
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Настройки")
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    Scaffold { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -348,8 +322,9 @@ private fun MainScreen(
                     onSwipeLeft = { if (state.selected != null) onOpenPremiums() },
                     onSwipeRight = onOpenSettings,
                 ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            HomeHeader(state = state, onOpenSettings = onOpenSettings)
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
@@ -366,6 +341,70 @@ private fun MainScreen(
                     onBack = vm::clearSelection,
                 )
             }
+        }
+    }
+}
+
+/** Шапка главной: оранжевый логотип-пилюля, пометка офлайн и кнопка настроек. */
+@Composable
+private fun HomeHeader(state: UiState, onOpenSettings: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(Color(0xFFFF8A2B), Color(0xFFFF5A00)),
+                    ),
+                    RoundedCornerShape(50),
+                )
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "DNS",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                color = Color.White,
+            )
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .size(1.dp, 16.dp)
+                    .background(Color.White.copy(alpha = 0.6f)),
+            )
+            Text("Зарплата", style = MaterialTheme.typography.titleMedium, color = Color.White)
+        }
+        Box(modifier = Modifier.weight(1f))
+        val dataTime = state.dataTime
+        if (state.offline && dataTime != null) {
+            Text(
+                "офлайн · ${dataTime.formatTime()}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .shadow(3.dp, CircleShape, clip = false)
+                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                .clickable { onOpenSettings() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.Settings,
+                contentDescription = "Настройки",
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
@@ -847,7 +886,10 @@ private fun ColumnScope.EmployeeDetails(
         }
 
         item {
-            DesignCard(modifier = Modifier.clickable { onOpenPremiums() }) {
+            DesignCard(
+                modifier = Modifier.clickable { onOpenPremiums() },
+                tint = MaterialTheme.colorScheme.primaryContainer,
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -918,14 +960,14 @@ private fun ColumnScope.EmployeeDetails(
         }
 
         item {
-            OutlinedButton(
+            Button(
                 onClick = onBack,
                 shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .height(56.dp),
             ) {
-                Text("Сменить сотрудника")
+                Text("Сменить сотрудника", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             }
         }
     }
@@ -1003,14 +1045,18 @@ private fun DesignCard(
     modifier: Modifier = Modifier,
     padding: androidx.compose.ui.unit.Dp = 16.dp,
     verticalSpacing: androidx.compose.ui.unit.Dp = 6.dp,
+    tint: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current), shape)
+            .shadow(3.dp, shape, clip = false)
+            .background(
+                tint ?: MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current),
+                shape,
+            )
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing),
         content = content,
@@ -1022,14 +1068,14 @@ private fun ProgressBar(fraction: Float) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(6.dp)
-            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(3.dp)),
+            .height(8.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(fraction)
-                .height(6.dp)
-                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp)),
+                .height(8.dp)
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)),
         )
     }
 }
