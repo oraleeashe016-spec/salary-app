@@ -930,7 +930,7 @@ private fun ColumnScope.EmployeeDetails(
 
     LazyColumn(
         modifier = Modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Row(
@@ -984,8 +984,8 @@ private fun ColumnScope.EmployeeDetails(
                                 center = Offset(size.width + 30.dp.toPx(), 30.dp.toPx()),
                             )
                         }
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1015,7 +1015,7 @@ private fun ColumnScope.EmployeeDetails(
                             maxLines = 1,
                             softWrap = false,
                         )
-                        WalletIllustration(modifier = Modifier.size(120.dp, 92.dp))
+                        WalletIllustration(modifier = Modifier.size(104.dp, 80.dp))
                     }
                     val progress = if (employee.forecastPay > 0) {
                         (employee.currentPay / employee.forecastPay).toFloat().coerceIn(0f, 1f)
@@ -1048,6 +1048,7 @@ private fun ColumnScope.EmployeeDetails(
             ) {
                 DesignCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Row(
+                        modifier = Modifier.height(40.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -1071,6 +1072,7 @@ private fun ColumnScope.EmployeeDetails(
                 }
                 DesignCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     Row(
+                        modifier = Modifier.height(40.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -1100,7 +1102,7 @@ private fun ColumnScope.EmployeeDetails(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(84.dp)
+                    .height(68.dp)
                     .shadow(3.dp, shape, clip = false)
                     .clip(shape)
                     .background(
