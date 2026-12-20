@@ -400,7 +400,15 @@ private fun MainScreen(
                 )
             }
             if (tab != 0) {
-                TabContent(tab = tab, state = state, onOpenSettings = onOpenSettings)
+                // Вкладки прокручиваются целиком, иначе длинный список графика не листается.
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TabContent(tab = tab, state = state, onOpenSettings = onOpenSettings)
+                }
                 return@Column
             }
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
