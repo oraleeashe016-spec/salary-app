@@ -1455,43 +1455,114 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
             } else {
                 val total = days.sumOf { it.hours }
                 val shifts = days.count { it.hours > 0 }
-                DesignCard(padding = 16.dp, verticalSpacing = 4.dp) {
-                    Text(
-                        "Итого за месяц",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        "%.0f ч · смен %d".format(total, shifts),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    )
+                val shiftColor = MaterialTheme.colorScheme.primary
+                val offColor = MaterialTheme.colorScheme.onSurfaceVariant
+                // Итог: часы и число смен, ниже полоска дней (оранжевый — смена, серый — выходной).
+                DesignCard(padding = 16.dp, verticalSpacing = 14.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column {
+                            Text(
+                                "Часов за месяц",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = offColor,
+                            )
+                            Text(
+                                "%.0f ч".format(total),
+                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp),
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                "Смен",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = offColor,
+                            )
+                            Text(
+                                "$shifts",
+                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp),
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = shiftColor,
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        days.forEach { day ->
+                            val on = day.hours > 0
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    day.date.dayOfWeek
+                                        .getDisplayName(java.time.format.TextStyle.SHORT, Locale.forLanguageTag("ru-RU"))
+                                        .take(2),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = offColor,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .background(
+                                            if (on) shiftColor else MaterialTheme.colorScheme.surfaceVariant,
+                                            CircleShape,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        "${day.date.dayOfMonth}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (on) MaterialTheme.colorScheme.onPrimary else offColor,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 days.forEach { day ->
+                    val on = day.hours > 0
                     DesignCard(padding = 12.dp, verticalSpacing = 2.dp) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                day.date.format(DATE_FMT),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            )
-                            Text(
-                                day.code,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                color = if (day.hours > 0) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Column {
+                                Text(
+                                    day.date.format(DATE_FMT),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                )
+                                Text(
+                                    day.note,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = offColor,
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .background(
+                                        if (on) shiftColor else MaterialTheme.colorScheme.surfaceVariant,
+                                        RoundedCornerShape(12.dp),
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    day.code,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    color = if (on) MaterialTheme.colorScheme.onPrimary else offColor,
+                                )
+                            }
                         }
-                        Text(
-                            day.note,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }
