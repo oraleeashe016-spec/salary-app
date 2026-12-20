@@ -12,6 +12,11 @@ class AppSettings(context: Context) {
         get() = prefs.getString(K_LINK, "") ?: ""
         set(value) = prefs.edit().putString(K_LINK, value).apply()
 
+    /** Ссылка на таблицу графика (смены и часы по дням). Хранится только на телефоне. */
+    var scheduleLink: String
+        get() = prefs.getString(K_SCHEDULE, "") ?: ""
+        set(value) = prefs.edit().putString(K_SCHEDULE, value).apply()
+
     /** Фамилия и имя выбранного сотрудника, чтобы открыть его при следующем запуске. */
     var selectedEmployee: String?
         get() = prefs.getString(K_SELECTED, null)
@@ -78,6 +83,7 @@ class AppSettings(context: Context) {
 
     private companion object {
         const val K_LINK = "sheet_link"
+        const val K_SCHEDULE = "schedule_link"
         const val K_SELECTED = "selected_employee"
         const val K_AUTO = "auto_update"
         const val K_INTERVAL = "interval_hours"

@@ -556,6 +556,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
 @Composable
 private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit) {
     var draftLink by rememberSaveable { mutableStateOf(state.link) }
+    var draftSchedule by rememberSaveable { mutableStateOf(state.scheduleLink) }
     val context = LocalContext.current
 
     val notificationPermission = rememberLauncherForActivityResult(
@@ -602,6 +603,23 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("Сохранить и обновить")
+                }
+            }
+
+            SettingsGroup(title = "График", hint = "Откуда брать смены и часы по дням") {
+                OutlinedTextField(
+                    value = draftSchedule,
+                    onValueChange = { draftSchedule = it },
+                    label = { Text("Ссылка на Google-таблицу графика") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = { vm.saveScheduleLink(draftSchedule) },
+                    enabled = draftSchedule.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Сохранить ссылку")
                 }
             }
 

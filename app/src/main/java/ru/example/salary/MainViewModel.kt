@@ -28,6 +28,7 @@ import java.util.Locale
 
 data class UiState(
     val link: String = "",
+    val scheduleLink: String = "",
     val loading: Boolean = false,
     val error: String? = null,
     /** Когда данные получены из таблицы (мс с 1970). */
@@ -65,6 +66,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(
         UiState(
             link = settings.sheetLink,
+            scheduleLink = settings.scheduleLink,
             autoUpdate = settings.autoUpdate,
             intervalHours = settings.intervalHours,
             notifyNewData = settings.notifyNewData,
@@ -93,6 +95,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(selected = employee, earnings = dailyEarnings(snapshots.history(name)))
         }
+    }
+
+    /** Сохраняет ссылку на таблицу графика. Загрузка данных графика будет добавлена отдельно. */
+    fun saveScheduleLink(link: String) {
+        val clean = link.trim()
+        settings.scheduleLink = clean
+        _state.update { it.copy(scheduleLink = clean) }
     }
 
     fun saveLinkAndRefresh(link: String) {
