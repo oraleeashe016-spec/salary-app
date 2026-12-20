@@ -47,6 +47,8 @@ data class UiState(
     val accentColor: Int = 0,
     val cardColor: Int = 0,
     val textColor: Int = 0,
+    /** Непрозрачность заливки блоков, 20–100 %. */
+    val cardAlpha: Int = 100,
 )
 
 fun Double.rub(): String = String.format(Locale.forLanguageTag("ru-RU"), "%,.0f ₽", this)
@@ -71,6 +73,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             accentColor = settings.accentColor,
             cardColor = settings.cardColor,
             textColor = settings.textColor,
+            cardAlpha = settings.cardAlpha,
         )
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -141,11 +144,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(textColor = color) }
     }
 
+    fun setCardAlpha(percent: Int) {
+        val clean = percent.coerceIn(20, 100)
+        settings.cardAlpha = clean
+        _state.update { it.copy(cardAlpha = clean) }
+    }
+
     fun resetAppearance() {
         setThemeMode(0)
         setAccentColor(0)
         setCardColor(0)
         setTextColor(0)
+        setCardAlpha(100)
     }
 
     fun refresh() {

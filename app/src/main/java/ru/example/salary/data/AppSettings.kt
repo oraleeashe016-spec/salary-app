@@ -55,6 +55,11 @@ class AppSettings(context: Context) {
         get() = prefs.getInt(K_TEXT, 0)
         set(value) = prefs.edit().putInt(K_TEXT, value).apply()
 
+    /** Непрозрачность заливки блоков в процентах: 20–100, 100 — полностью непрозрачная. */
+    var cardAlpha: Int
+        get() = prefs.getInt(K_CARD_ALPHA, 100)
+        set(value) = prefs.edit().putInt(K_CARD_ALPHA, value).apply()
+
     /** Последние известные «Текущая ЗП» по сотрудникам, для поиска изменений. */
     var lastValues: Map<String, Double>
         get() {
@@ -83,5 +88,6 @@ class AppSettings(context: Context) {
         const val K_ACCENT = "accent_color"
         const val K_CARD = "card_color"
         const val K_TEXT = "text_color"
+        const val K_CARD_ALPHA = "card_alpha"
     }
 }
