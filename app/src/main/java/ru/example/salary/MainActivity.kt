@@ -984,8 +984,8 @@ private fun ColumnScope.EmployeeDetails(
                                 center = Offset(size.width + 30.dp.toPx(), 30.dp.toPx()),
                             )
                         }
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1010,12 +1010,12 @@ private fun ColumnScope.EmployeeDetails(
                         Text(
                             employee.currentPay.rub(),
                             modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
+                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 28.sp),
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
                         )
-                        WalletIllustration(modifier = Modifier.size(88.dp, 68.dp))
+                        WalletIllustration(modifier = Modifier.size(76.dp, 60.dp))
                     }
                     val progress = if (employee.forecastPay > 0) {
                         (employee.currentPay / employee.forecastPay).toFloat().coerceIn(0f, 1f)
@@ -1046,9 +1046,9 @@ private fun ColumnScope.EmployeeDetails(
                 modifier = Modifier.height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight(), padding = 14.dp) {
+                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight(), padding = 12.dp) {
                     Row(
-                        modifier = Modifier.height(36.dp),
+                        modifier = Modifier.height(32.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -1066,13 +1066,13 @@ private fun ColumnScope.EmployeeDetails(
                     }
                     Text(
                         "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                 }
-                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight(), padding = 14.dp) {
+                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight(), padding = 12.dp) {
                     Row(
-                        modifier = Modifier.height(36.dp),
+                        modifier = Modifier.height(32.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -1090,7 +1090,7 @@ private fun ColumnScope.EmployeeDetails(
                     }
                     Text(
                         employee.baseSalary.rub(),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                 }
@@ -1102,7 +1102,7 @@ private fun ColumnScope.EmployeeDetails(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp)
+                    .height(52.dp)
                     .shadow(3.dp, shape, clip = false)
                     .clip(shape)
                     .background(
@@ -1207,8 +1207,8 @@ private fun ColumnScope.EmployeeDetails(
             val amount = day.amount
             DesignCard(
                 modifier = Modifier.clickable { onOpenDay(day.date) },
-                padding = 14.dp,
-                verticalSpacing = 6.dp,
+                padding = 12.dp,
+                verticalSpacing = 4.dp,
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
