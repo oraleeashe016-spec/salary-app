@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -67,11 +68,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -103,7 +106,7 @@ private val INTERVALS = listOf(1, 3, 6, 12, 24)
  * чтобы ни один элемент не брал лавандовый цвет по умолчанию.
  */
 private val DesignLight = lightColorScheme(
-    primary = Color(0xFFFF6A00),
+    primary = Color(0xFFFF7900),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFFFF0E6),
     onPrimaryContainer = Color(0xFF3A1500),
@@ -112,10 +115,10 @@ private val DesignLight = lightColorScheme(
     secondaryContainer = Color(0xFFFFF0E6),
     onSecondaryContainer = Color(0xFF3A1500),
     tertiary = Color(0xFF8A5A3C),
-    background = Color(0xFFF4F5F8),
-    onBackground = Color(0xFF1B1B1F),
+    background = Color(0xFFF3F4F7),
+    onBackground = Color(0xFF30343B),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1B1B1F),
+    onSurface = Color(0xFF30343B),
     surfaceVariant = Color(0xFFEDEEF2),
     onSurfaceVariant = Color(0xFF80838D),
     surfaceBright = Color(0xFFFFFFFF),
@@ -1210,57 +1213,57 @@ private fun Double.signedRub(): String = (if (this >= 0) "+" else "−") + abs(t
 /** Непрозрачность заливки блоков (0.2–1.0), задаётся в настройках. */
 val LocalCardAlpha = compositionLocalOf { 1f }
 
-/** Иконки в стиле макета, нарисованы контурами (базовый набор иконок их не содержит). */
+/** Иконки из архива DNS Зарплата UI Assets (контуры 128×128). */
 private fun strokeIcon(name: String, d: String): ImageVector =
     ImageVector.Builder(
         name = name,
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
+        viewportWidth = 128f,
+        viewportHeight = 128f,
     ).addPath(
         pathData = addPathNodes(d),
         stroke = SolidColor(Color.Black),
-        strokeLineWidth = 2f,
+        strokeLineWidth = 7f,
         strokeLineCap = StrokeCap.Round,
         strokeLineJoin = StrokeJoin.Round,
     ).build()
 
 private val IconWallet: ImageVector by lazy {
-    strokeIcon("wallet", "M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z M3 7V5a2 2 0 0 1 2-2h12 M16 13h2")
+    strokeIcon("wallet", "M26 31H102A12 12 0 0 1 114 43V93A12 12 0 0 1 102 105H26A12 12 0 0 1 14 93V43A12 12 0 0 1 26 31Z M18 39L88 17Q101 14 104 27V38M78 59H114V86H78Q66 86 66 73T78 59Z M85 73a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")
 }
 private val IconClock: ImageVector by lazy {
-    strokeIcon("clock", "M12 3a9 9 0 1 0 0.01 0 M12 7v5l3 2")
+    strokeIcon("clock", "M16 64a48 48 0 1 0 96 0a48 48 0 1 0 -96 0 M64 34V65L86 78")
 }
 private val IconGift: ImageVector by lazy {
-    strokeIcon("gift", "M3 9h18v4H3z M5 13h14v8H5z M12 9v12 M12 9c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6-1")
+    strokeIcon("gift", "M24 48H104A8 8 0 0 1 112 56V102A8 8 0 0 1 104 110H24A8 8 0 0 1 16 102V56A8 8 0 0 1 24 48Z M10 37H118V55H10Z M64 37V110M64 37C27 37 26 9 44 12C59 14 64 37 64 37ZM64 37C101 37 102 9 84 12C69 14 64 37 64 37Z")
 }
 private val IconCalendar: ImageVector by lazy {
-    strokeIcon("calendar", "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4")
+    strokeIcon("calendar", "M28 25H100A10 10 0 0 1 110 35V98A10 10 0 0 1 100 108H28A10 10 0 0 1 18 98V35A10 10 0 0 1 28 25Z M18 48H110M40 14V35M88 14V35")
 }
 private val IconCoins: ImageVector by lazy {
-    strokeIcon("coins", "M4 8a8 3 0 1 0 0.01 0 M4 8v4c0 1.7 3.6 3 8 3s8-1.3 8-3V8 M4 12v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4")
+    strokeIcon("coins", "M21 39a27 11 0 1 0 54 0a27 11 0 1 0 -54 0 M21 39V75C21 81 33 86 48 86S75 81 75 75V39M21 57C21 63 33 68 48 68S75 63 75 57 M61 63a23 10 0 1 0 46 0a23 10 0 1 0 -46 0 M61 63V94C61 100 71 105 84 105S107 100 107 94V63M61 79C61 85 71 90 84 90S107 85 107 79")
 }
 private val IconHome: ImageVector by lazy {
-    strokeIcon("home", "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z")
+    strokeIcon("home", "M16 54L64 15L112 54V111H78V78H50V111H16Z")
 }
 private val IconCard: ImageVector by lazy {
-    strokeIcon("card", "M3 6h18v12H3z M3 10h18 M7 15h4")
+    strokeIcon("payments", "M24 27H104A10 10 0 0 1 114 37V91A10 10 0 0 1 104 101H24A10 10 0 0 1 14 91V37A10 10 0 0 1 24 27Z M14 48H114M28 78H55")
 }
 private val IconPerson: ImageVector by lazy {
-    strokeIcon("person", "M12 12a4 4 0 1 0 0.01 0 M4 20c1-4 4-6 8-6s7 2 8 6")
+    strokeIcon("profile", "M42 39a22 22 0 1 0 44 0a22 22 0 1 0 -44 0 M22 112C25 84 42 72 64 72S103 84 106 112Z")
 }
 private val IconPersonAdd: ImageVector by lazy {
-    strokeIcon("person_add", "M12 12a4 4 0 1 0 0.01 0 M4 20c1-4 4-6 8-6s7 2 8 6 M19 8v6 M16 11h6")
+    strokeIcon("employee", "M31 38a19 19 0 1 0 38 0a19 19 0 1 0 -38 0 M14 108C17 83 31 70 50 70S83 83 86 108Z M81 52a13 13 0 1 0 26 0a13 13 0 1 0 -26 0 M86 78C103 78 112 89 114 106")
 }
 private val IconChart: ImageVector by lazy {
-    strokeIcon("chart", "M4 20V12 M10 20V6 M16 20v-9 M3 20h18")
+    strokeIcon("chart", "M18 108V78H38V108ZM53 108V54H73V108ZM88 108V22H108V108Z")
 }
 private val IconBell: ImageVector by lazy {
-    strokeIcon("bell", "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4")
+    strokeIcon("bell", "M25 89H103L94 77V52C94 34 82 22 64 22S34 34 34 52V77Z M52 101C55 113 73 113 76 101")
 }
 private val IconChevron: ImageVector by lazy {
-    strokeIcon("chevron", "M9 6l6 6-6 6")
+    strokeIcon("arrow_right", "M28 64H100M73 36L101 64L73 92")
 }
 
 /** Цветная плашка с иконкой. */
@@ -1345,32 +1348,25 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
     }
 }
 
-/** Иллюстрация из макета: оранжевая карта и монеты. */
+/** Иллюстрация «карта и монеты» из архива; текст поверх рисуем отдельно. */
 @Composable
 private fun WalletIllustration(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        rotate(degrees = -14f, pivot = Offset(w * 0.5f, h * 0.5f)) {
-            drawRoundRect(
-                brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFFFF8A2B), Color(0xFFFF5A00)),
-                ),
-                topLeft = Offset(w * 0.08f, h * 0.22f),
-                size = Size(w * 0.7f, h * 0.5f),
-                cornerRadius = CornerRadius(w * 0.08f),
-            )
-        }
-        val gold = Color(0xFFFFC233)
-        val coinW = w * 0.36f
-        val coinH = h * 0.16f
-        for (k in 0..2) {
-            drawOval(
-                color = gold,
-                topLeft = Offset(w * 0.5f, h * 0.7f - k * h * 0.1f),
-                size = Size(coinW, coinH),
-            )
-        }
+    Box(modifier = modifier) {
+        Image(
+            painter = painterResource(R.drawable.ic_salary_card),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Text(
+            "DNS",
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(x = (-6).dp, y = (-4).dp),
+            color = Color.White,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 
