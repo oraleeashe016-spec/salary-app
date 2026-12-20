@@ -351,6 +351,13 @@ private fun MainScreen(
     onOpenDay: (LocalDate) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(0) }
+    // Имя сотрудника, которого сменили кнопкой в шапке: «Назад» вернёт его.
+    var previous by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = tab == 0 && state.selected == null && previous != null) {
+        val name = previous
+        previous = null
+        state.employees.firstOrNull { it.name == name }?.let(vm::select)
+    }
     Scaffold(
         bottomBar = {
             BottomNav(
@@ -372,7 +379,13 @@ private fun MainScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            HomeHeader(state = state, onChangeEmployee = vm::clearSelection)
+            HomeHeader(
+                state = state,
+                onChangeEmployee = {
+                    previous = state.selected?.name
+                    vm.clearSelection()
+                },
+            )
             // Пометка офлайн вынесена из шапки, чтобы кнопка настроек всегда помещалась.
             state.dataTime?.takeIf { state.offline }?.let {
                 Text(
@@ -393,7 +406,13 @@ private fun MainScreen(
 
             val selected = state.selected
             if (selected == null) {
-                EmployeePicker(employees = state.employees, onPick = vm::select)
+                EmployeePicker(
+                    employees = state.employees,
+                    onPick = { employee ->
+                        previous = null
+                        vm.select(employee)
+                    },
+                )
             } else {
                 EmployeeDetails(
                     employee = selected,
