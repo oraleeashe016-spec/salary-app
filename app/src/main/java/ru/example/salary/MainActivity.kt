@@ -63,8 +63,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.material3.Slider
-import kotlin.math.roundToInt
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -175,34 +173,6 @@ private val ACCENT_CHOICES = listOf(
     0xFF34C77B.toInt(), // зелёный
     0xFFA3E635.toInt(), // лаймовый
     0xFFF2F0EC.toInt(), // светлый
-)
-
-private val CARD_CHOICES = listOf(
-    0xFFFFFFFF.toInt(), // белая (по умолчанию)
-    0xFF1A1C21.toInt(), // тёмная
-    0xFF23262D.toInt(), // графит
-    0xFF1C2230.toInt(), // сланец
-    0xFF18223A.toInt(), // синяя
-    0xFF1A2A20.toInt(), // зелёная
-    0xFF2A2118.toInt(), // тёплая
-    0xFF2A1820.toInt(), // бордовая
-    0xFF221A30.toInt(), // фиолетовая
-    0xFF000000.toInt(), // чёрная
-    0xFFF2F0EC.toInt(), // светлая
-)
-
-private val TEXT_CHOICES = listOf(
-    0xFF21170F.toInt(), // тёмно-коричневый (по умолчанию)
-    0xFFF2F0EC.toInt(), // светлый
-    0xFFFFFFFF.toInt(), // белый
-    0xFFF5E9D8.toInt(), // кремовый
-    0xFFCFE3FF.toInt(), // голубоватый
-    0xFFC8F2DC.toInt(), // мятный
-    0xFFDCD0FF.toInt(), // лавандовый
-    0xFFFFE27A.toInt(), // жёлтый
-    0xFFFFC4A3.toInt(), // персиковый
-    0xFFFFC2DE.toInt(), // розоватый
-    0xFF8B8F9A.toInt(), // серый
 )
 
 /** Палитра Material 3 с учётом выбранных акцента, заливки блоков и цвета текста. */
@@ -661,31 +631,6 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                     colors = ACCENT_CHOICES,
                     selected = state.accentColor,
                     onPick = vm::setAccentColor,
-                )
-                ColorRow(
-                    title = "Заливка блоков",
-                    hint = "Фон карточек",
-                    colors = CARD_CHOICES,
-                    selected = state.cardColor,
-                    onPick = vm::setCardColor,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        "Прозрачность заливки · ${state.cardAlpha}%",
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    Slider(
-                        value = state.cardAlpha.toFloat(),
-                        onValueChange = { vm.setCardAlpha(it.roundToInt()) },
-                        valueRange = 20f..100f,
-                    )
-                }
-                ColorRow(
-                    title = "Цвет текста",
-                    hint = "Основной текст на экране",
-                    colors = TEXT_CHOICES,
-                    selected = state.textColor,
-                    onPick = vm::setTextColor,
                 )
                 TextButton(onClick = vm::resetAppearance) {
                     Text("Сбросить оформление")
