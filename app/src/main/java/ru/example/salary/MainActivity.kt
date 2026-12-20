@@ -1057,7 +1057,7 @@ private fun ColumnScope.EmployeeDetails(
             ) {
                 DesignCard(modifier = Modifier.weight(1f).fillMaxHeight(), padding = 12.dp) {
                     Row(
-                        modifier = Modifier.height(32.dp),
+                        modifier = Modifier.height(40.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -1081,7 +1081,7 @@ private fun ColumnScope.EmployeeDetails(
                 }
                 DesignCard(modifier = Modifier.weight(1f).fillMaxHeight(), padding = 12.dp) {
                     Row(
-                        modifier = Modifier.height(32.dp),
+                        modifier = Modifier.height(40.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
