@@ -359,7 +359,10 @@ private fun HomeHeader(state: UiState, onOpenSettings: () -> Unit) {
             modifier = Modifier
                 .background(
                     androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(Color(0xFFFF8A2B), Color(0xFFFF5A00)),
+                        listOf(
+                            lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f),
+                            MaterialTheme.colorScheme.primary,
+                        ),
                     ),
                     RoundedCornerShape(50),
                 )
