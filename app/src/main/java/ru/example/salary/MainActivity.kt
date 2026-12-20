@@ -67,6 +67,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -316,10 +322,7 @@ private fun MainScreen(
         bottomBar = {
             BottomNav(
                 selected = tab,
-                onPick = { index ->
-                    // «Профиль» пока открывает настройки, остальные разделы в разработке.
-                    if (index == 3) onOpenSettings() else tab = index
-                },
+                onPick = { index -> tab = index },
             )
         },
     ) { padding ->
@@ -337,17 +340,7 @@ private fun MainScreen(
         ) {
             HomeHeader(state = state, onOpenSettings = onOpenSettings)
             if (tab != 0) {
-                DesignCard {
-                    Text(
-                        if (tab == 1) "График" else "Выплаты",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        "Раздел пока в разработке.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                TabContent(tab = tab, state = state, onOpenSettings = onOpenSettings)
                 return@Column
             }
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -908,6 +901,7 @@ private fun ColumnScope.EmployeeDetails(
 
         item {
             DesignCard(padding = 20.dp, verticalSpacing = 12.dp) {
+                IconTile(IconWallet, MaterialTheme.colorScheme.primary)
                 Text(
                     "С начала месяца",
                     style = MaterialTheme.typography.labelMedium,
@@ -931,6 +925,7 @@ private fun ColumnScope.EmployeeDetails(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DesignCard(modifier = Modifier.weight(1f)) {
+                    IconTile(IconClock, Color(0xFF7C4DFF))
                     Text(
                         "Часы: график / табель",
                         style = MaterialTheme.typography.labelMedium,
@@ -942,6 +937,7 @@ private fun ColumnScope.EmployeeDetails(
                     )
                 }
                 DesignCard(modifier = Modifier.weight(1f)) {
+                    IconTile(IconCoins, MaterialTheme.colorScheme.primary)
                     Text(
                         "Оклад",
                         style = MaterialTheme.typography.labelMedium,
@@ -962,7 +958,13 @@ private fun ColumnScope.EmployeeDetails(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Премии по категориям", style = MaterialTheme.typography.titleSmall)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        IconTile(IconGift, MaterialTheme.colorScheme.primary)
+                        Text("Премии по категориям", style = MaterialTheme.typography.titleSmall)
+                    }
                     Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -974,7 +976,13 @@ private fun ColumnScope.EmployeeDetails(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("По дням", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    IconTile(IconCalendar, MaterialTheme.colorScheme.primary, size = 32.dp)
+                    Text("По дням", style = MaterialTheme.typography.titleMedium)
+                }
                 average?.let {
                     Text(
                         "среднее ${it.rub()}",
@@ -1103,6 +1111,120 @@ private fun Double.signedRub(): String = (if (this >= 0) "+" else "−") + abs(t
 
 /** Непрозрачность заливки блоков (0.2–1.0), задаётся в настройках. */
 val LocalCardAlpha = compositionLocalOf { 1f }
+
+/** Иконки в стиле макета, нарисованы контурами (базовый набор иконок их не содержит). */
+private fun strokeIcon(name: String, d: String): ImageVector =
+    ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).addPath(
+        pathData = addPathNodes(d),
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 2f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ).build()
+
+private val IconWallet: ImageVector by lazy {
+    strokeIcon("wallet", "M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z M3 7V5a2 2 0 0 1 2-2h12 M16 13h2")
+}
+private val IconClock: ImageVector by lazy {
+    strokeIcon("clock", "M12 3a9 9 0 1 0 0.01 0 M12 7v5l3 2")
+}
+private val IconGift: ImageVector by lazy {
+    strokeIcon("gift", "M3 9h18v4H3z M5 13h14v8H5z M12 9v12 M12 9c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6-1")
+}
+private val IconCalendar: ImageVector by lazy {
+    strokeIcon("calendar", "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4")
+}
+private val IconCoins: ImageVector by lazy {
+    strokeIcon("coins", "M9 8a6 3 0 1 0 0.01 0 M3 8v4c0 1.7 2.7 3 6 3s6-1.3 6-3V8 M15 12c3.3 0 6-1.3 6-3V13c0 1.7-2.7 3-6 3")
+}
+
+/** Цветная плашка с иконкой. */
+@Composable
+private fun IconTile(icon: ImageVector, color: Color, size: Dp = 40.dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .background(color.copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(size * 0.55f))
+    }
+}
+
+/** Разделы «График», «Выплаты», «Профиль» на данных выбранного сотрудника. */
+@Composable
+private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
+    val employee = state.selected
+    if (employee == null) {
+        DesignCard {
+            Text(
+                "Сначала выберите сотрудника на главном экране.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        return
+    }
+    when (tab) {
+        1 -> {
+            val scheduled = employee.scheduledHours
+            val timesheet = employee.timesheetHours
+            val progress = if (scheduled > 0) (timesheet / scheduled).toFloat().coerceIn(0f, 1f) else 0f
+            DesignCard(padding = 20.dp, verticalSpacing = 12.dp) {
+                IconTile(IconClock, Color(0xFF7C4DFF))
+                Text("График и табель", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "%.0f из %.0f часов".format(timesheet, scheduled),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+                ProgressBar(progress)
+                InfoRow("По графику", "%.0f ч".format(scheduled))
+                InfoRow("По табелю", "%.0f ч".format(timesheet))
+            }
+        }
+        2 -> {
+            val premiumSum = employee.premiums
+                .filter { !it.name.startsWith("Фикс") }
+                .sumOf { it.amount }
+            DesignCard(padding = 20.dp, verticalSpacing = 10.dp) {
+                IconTile(IconCoins, MaterialTheme.colorScheme.primary)
+                Text("Выплаты за месяц", style = MaterialTheme.typography.titleMedium)
+                InfoRow("Оклад", employee.baseSalary.rub())
+                InfoRow("Премии по категориям", premiumSum.rub())
+                InfoRow("С начала месяца", employee.currentPay.rub(), emphasized = true)
+                InfoRow("Прогноз на месяц", employee.forecastPay.rub(), emphasized = true)
+            }
+        }
+        else -> {
+            DesignCard(padding = 20.dp, verticalSpacing = 10.dp) {
+                IconTile(IconWallet, MaterialTheme.colorScheme.primary)
+                Text(employee.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${employee.store} · ${employee.role}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                InfoRow("Магазин", employee.store)
+                InfoRow("Должность", employee.role)
+            }
+            Button(
+                onClick = onOpenSettings,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+            ) {
+                Text("Открыть настройки", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            }
+        }
+    }
+}
 
 /** Белая карточка с тонкой рамкой и скруглением, как в дизайне D. */
 @Composable
