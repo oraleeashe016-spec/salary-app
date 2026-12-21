@@ -67,25 +67,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -1093,7 +1077,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
             .fillMaxWidth()
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
-            .unifiedSurface("graph")
+            .paint(painterResource(R.drawable.block_graph_bg), contentScale = ContentScale.Crop)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -1231,23 +1215,6 @@ private fun ColumnScope.EmployeeDetails(
     schedule: List<ScheduleDay>,
     onBack: () -> Unit,
 ) {
-    // Один таймлайн на все блоки: общий кадр для всех пяти карточек.
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var visible by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
-    DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, _ ->
-            visible = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-        }
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
-    }
-    LaunchedEffect(visible) {
-        if (!visible) return@LaunchedEffect
-        while (true) {
-            delay(90)
-            UnifiedBackground.frame = (UnifiedBackground.frame + 1) % BLOCK_FRAMES.size
-        }
-    }
     LazyColumn(
         modifier = Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1297,7 +1264,7 @@ private fun ColumnScope.EmployeeDetails(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
                         // Фон блока из референса: волна оранжевого цвета, без текста.
-                        .unifiedSurface("hero")
+                        .paint(painterResource(R.drawable.bg_block_wave), contentScale = ContentScale.Crop)
                         .clickable { onOpenMonth() }
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1368,7 +1335,11 @@ private fun ColumnScope.EmployeeDetails(
                     .height(52.dp)
                     .shadow(3.dp, shape, clip = false)
                     .clip(shape)
-                    .unifiedSurface("premium")
+                    .background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(Color(0xFFFFF1E6), Color.White),
+                        ),
+                    )
                     .clickable { onOpenPremiums() }
                     .padding(horizontal = 18.dp),
             ) {
@@ -1418,7 +1389,7 @@ private fun ColumnScope.EmployeeDetails(
             ) {
                 AssetBlockCard(
                     modifier = Modifier.weight(1f),
-                    surfaceId = "hours",
+                    background = R.drawable.block_hours_bg,
                     icon = IconClock,
                     decor = R.drawable.block_hours_calendar,
                     title = "Часы: график",
@@ -1426,7 +1397,7 @@ private fun ColumnScope.EmployeeDetails(
                 )
                 AssetBlockCard(
                     modifier = Modifier.weight(1f),
-                    surfaceId = "salary",
+                    background = R.drawable.block_salary_bg,
                     icon = IconCoins,
                     decor = R.drawable.block_salary_coins,
                     title = "Оклад",
@@ -1752,110 +1723,11 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
 }
 
 /** Иллюстрация «карта и монеты» из архива; текст поверх рисуем отдельно. */
-/** Кадры бесшовной волны для фона блоков (24 кадра, смена каждые 90 мс, цикл замкнут). */
-private val BLOCK_FRAMES = IntArray(24) { i ->
-    when (i + 1) {
-        1 -> R.drawable.anim_block_01
-        2 -> R.drawable.anim_block_02
-        3 -> R.drawable.anim_block_03
-        4 -> R.drawable.anim_block_04
-        5 -> R.drawable.anim_block_05
-        6 -> R.drawable.anim_block_06
-        7 -> R.drawable.anim_block_07
-        8 -> R.drawable.anim_block_08
-        9 -> R.drawable.anim_block_09
-        10 -> R.drawable.anim_block_10
-        11 -> R.drawable.anim_block_11
-        12 -> R.drawable.anim_block_12
-        13 -> R.drawable.anim_block_13
-        14 -> R.drawable.anim_block_14
-        15 -> R.drawable.anim_block_15
-        16 -> R.drawable.anim_block_16
-        17 -> R.drawable.anim_block_17
-        18 -> R.drawable.anim_block_18
-        19 -> R.drawable.anim_block_19
-        20 -> R.drawable.anim_block_20
-        21 -> R.drawable.anim_block_21
-        22 -> R.drawable.anim_block_22
-        23 -> R.drawable.anim_block_23
-        24 -> R.drawable.anim_block_24
-        else -> R.drawable.anim_block_01
-    }
-}
-
-/**
- * Общий фон пяти карточек: один кадр и одна система координат.
- * Каждая карточка рисует только свой фрагмент общей области; зазоры и фон приложения не трогаем.
- */
-private object UnifiedBackground {
-    var frame by mutableIntStateOf(0)
-    val rects = mutableStateMapOf<String, Rect>()
-    val ids = setOf("hero", "premium", "hours", "salary", "graph")
-
-    /** Прямоугольник, охватывающий все зарегистрированные карточки (включая зазоры). */
-    fun region(): Rect? {
-        var result: Rect? = null
-        for (id in ids) {
-            val r = rects[id] ?: continue
-            result = result?.let { Rect(
-                minOf(it.left, r.left), minOf(it.top, r.top),
-                maxOf(it.right, r.right), maxOf(it.bottom, r.bottom),
-            ) } ?: r
-        }
-        return result
-    }
-}
-
-/** Кадры декодируются один раз на процесс, а не на каждую карточку. */
-private object BlockFrames {
-    private var cache: List<ImageBitmap>? = null
-    fun get(res: android.content.res.Resources): List<ImageBitmap> =
-        cache ?: BLOCK_FRAMES.map { android.graphics.BitmapFactory.decodeResource(res, it).asImageBitmap() }
-            .also { cache = it }
-}
-
-/** Поверхность карточки: рисует свой фрагмент общего анимированного фона. */
-private fun Modifier.unifiedSurface(id: String, cornerDp: Dp = 24.dp): Modifier = composed {
-    val frames = BlockFrames.get(LocalContext.current.resources)
-    val shape = RoundedCornerShape(cornerDp)
-    DisposableEffect(id) {
-        onDispose { UnifiedBackground.rects.remove(id) }
-    }
-    this
-        .onGloballyPositioned { coords ->
-            val r = coords.boundsInRoot()
-            if (UnifiedBackground.rects[id] != r) UnifiedBackground.rects[id] = r
-        }
-        .drawBehind {
-            val region = UnifiedBackground.region() ?: return@drawBehind
-            val mine = UnifiedBackground.rects[id] ?: return@drawBehind
-            val bmp = frames[UnifiedBackground.frame]
-            val scale = maxOf(region.width / bmp.width, region.height / bmp.height)
-            val w = bmp.width * scale
-            val h = bmp.height * scale
-            val imgLeft = region.left + (region.width - w) / 2f
-            val imgTop = region.top + (region.height - h) / 2f
-            val clip = Path().apply {
-                addOutline(shape.createOutline(size, layoutDirection, this@drawBehind))
-            }
-            clipPath(clip) {
-                drawImage(
-                    image = bmp,
-                    dstOffset = IntOffset(
-                        (imgLeft - mine.left).roundToInt(),
-                        (imgTop - mine.top).roundToInt(),
-                    ),
-                    dstSize = IntSize(w.roundToInt(), h.roundToInt()),
-                )
-            }
-        }
-}
-
 /** Блок с фоном-волной и иконкой из набора ассетов «Часы» / «Оклад». Текст — настоящий, не картинка. */
 @Composable
 private fun AssetBlockCard(
     modifier: Modifier,
-    surfaceId: String,
+    background: Int,
     icon: ImageVector,
     decor: Int,
     title: String,
@@ -1867,7 +1739,7 @@ private fun AssetBlockCard(
             .fillMaxHeight()
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
-            .unifiedSurface(surfaceId)
+            .paint(painterResource(background), contentScale = ContentScale.Crop)
             .padding(12.dp),
     ) {
         Column(
