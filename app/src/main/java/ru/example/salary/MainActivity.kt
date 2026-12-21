@@ -497,22 +497,21 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp),
+            .padding(top = 4.dp)
+            .background(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    listOf(
+                        lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f),
+                        MaterialTheme.colorScheme.primary,
+                    ),
+                ),
+                RoundedCornerShape(50),
+            )
+            .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
-            modifier = Modifier
-                .background(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(
-                            lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f),
-                            MaterialTheme.colorScheme.primary,
-                        ),
-                    ),
-                    RoundedCornerShape(50),
-                )
-                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -533,8 +532,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .shadow(3.dp, CircleShape, clip = false)
-                .background(MaterialTheme.colorScheme.surface, CircleShape),
+                .background(Color.White, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -554,8 +552,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .shadow(3.dp, CircleShape, clip = false)
-                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                .background(Color.White, CircleShape)
                 .clickable { onChangeEmployee() },
             contentAlignment = Alignment.Center,
         ) {
