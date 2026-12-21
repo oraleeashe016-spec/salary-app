@@ -952,14 +952,25 @@ private fun MonthScreen(
             .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(percent = 50))
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Назад")
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Назад", tint = Color.White)
             }
             Text(
                 "С начала месяца · ${employee.name}",
                 style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
                 maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
         }
         LazyColumn(
@@ -1052,12 +1063,13 @@ private fun MonthScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(20.dp))
-                                        .background(Color.White)
+                                        .background(MaterialTheme.colorScheme.primary)
                                         .padding(horizontal = 10.dp, vertical = 4.dp),
                                 ) {
                                     Text(
                                         amount?.let { if (it > 0) "+" + it.rub() else it.rub() } ?: "—",
                                         style = MaterialTheme.typography.bodyLarge,
+                                        color = Color.White,
                                     )
                                 }
                             }
