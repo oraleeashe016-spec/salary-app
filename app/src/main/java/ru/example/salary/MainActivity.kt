@@ -1527,7 +1527,7 @@ private fun AssetBlockCard(
             .padding(12.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = 40.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
@@ -1559,7 +1559,7 @@ private fun AssetBlockCard(
             contentDescription = null,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .size(64.dp),
+                .size(48.dp),
         )
     }
 }
