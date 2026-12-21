@@ -499,6 +499,11 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
     // Блик ходит по капсуле, пока идёт обновление данных; когда данные загружены, остаётся статичный градиент.
     val sweep = remember { Animatable(1f) }
     LaunchedEffect(state.loading) {
+        // Смена состояния перезапускает эффект и обрывает текущий проход: при окончании загрузки блик сразу гаснет.
+        if (!state.loading) {
+            sweep.snapTo(1f)
+            return@LaunchedEffect
+        }
         while (state.loading) {
             sweep.snapTo(0f)
             sweep.animateTo(1f, tween(1400, easing = LinearEasing))
