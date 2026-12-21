@@ -535,19 +535,20 @@ private fun buildNotices(state: UiState): List<Notice> {
             d.code == "ОТ" -> "$label отпуск"
             else -> return null
         }
-        return Notice("shift-$day", label.uppercase(), title, d.note)
+        val text = if (d.code == "В") "Отдыхайте" else d.note
+        return Notice("shift-$day", label.uppercase(), title, text)
     }
     val yesterday = today.minusDays(1)
     val earned = state.earnings.find { it.date == yesterday }?.amount
     return listOfNotNull(
-        shiftNotice(today, "Сегодня"),
-        shiftNotice(today.plusDays(1), "Завтра"),
         Notice(
             key = "earn-$yesterday",
             group = "ВЧЕРА",
             title = "Заработок за вчера",
-            text = earned?.rub() ?: "Данных за вчера пока нет",
+            text = earned?.let { "+" + it.rub() } ?: "Данных за вчера пока нет",
         ),
+        shiftNotice(today, "Сегодня"),
+        shiftNotice(today.plusDays(1), "Завтра"),
     )
 }
 
@@ -703,7 +704,7 @@ private fun NotificationsOverlay(
     LaunchedEffect(Unit) { visible = true }
     val progress by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = 280),
+        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
         label = "notifications",
     )
     fun close() {
@@ -735,11 +736,11 @@ private fun NotificationsOverlay(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 84.dp, bottom = 16.dp)
+                    .padding(all = 16.dp)
                     .onGloballyPositioned { surfaceBounds = it.boundsInWindow() }
                     .graphicsLayer {
                         alpha = progress
-                        val scale = 0.12f + 0.88f * progress
+                        val scale = 0.3f + 0.7f * progress
                         scaleX = scale
                         scaleY = scale
                         transformOrigin = pivot
