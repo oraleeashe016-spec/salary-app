@@ -1022,17 +1022,8 @@ private fun MonthScreen(
                             .weight(1f)
                             .shadow(3.dp, cardShape, clip = false)
                             .clip(cardShape)
-                            .background(if (active) Color(0xFFFFF1E6) else Color.White),
+                            .background(Color.White),
                     ) {
-                        if (active) {
-                            Image(
-                                painter = painterResource(R.drawable.timeline_wave_bottom),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                alignment = Alignment.BottomCenter,
-                                modifier = Modifier.matchParentSize(),
-                            )
-                        }
                         Column(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1670,7 +1661,7 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
                                     modifier = Modifier
                                         .size(34.dp)
                                         .background(
-                                            if (on) shiftColor else MaterialTheme.colorScheme.surfaceVariant,
+                                            if (on) Color(0xFFFFF1E6) else MaterialTheme.colorScheme.surfaceVariant,
                                             CircleShape,
                                         ),
                                     contentAlignment = Alignment.Center,
@@ -1678,7 +1669,7 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
                                     Text(
                                         "${day.date.dayOfMonth}",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = if (on) MaterialTheme.colorScheme.onPrimary else offColor,
+                                        color = if (on) MaterialTheme.colorScheme.primary else offColor,
                                     )
                                 }
                             }
