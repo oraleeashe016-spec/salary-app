@@ -609,6 +609,55 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+/** Шапка в стиле главной: оранжевая капсула с логотипом и белой кнопкой «Назад». */
+@Composable
+private fun SettingsHeader(onBack: () -> Unit) {
+    val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
+    val end = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .background(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
+                RoundedCornerShape(50),
+            )
+            .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "DNS",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                color = Color.White,
+            )
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .size(1.dp, 16.dp)
+                    .background(Color.White.copy(alpha = 0.6f)),
+            )
+            Text("Настройки", style = MaterialTheme.typography.titleLarge, color = Color.White)
+        }
+        Box(modifier = Modifier.weight(1f))
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(Color.White, CircleShape)
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.ArrowBack,
+                contentDescription = "Назад",
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit) {
     var draftLink by rememberSaveable { mutableStateOf(state.link) }
@@ -621,18 +670,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
         vm.setNotifyNewData(granted)
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Настройки") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Назад")
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    Scaffold { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -643,6 +681,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            SettingsHeader(onBack = onBack)
             SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату") {
                 OutlinedTextField(
                     value = draftLink,
