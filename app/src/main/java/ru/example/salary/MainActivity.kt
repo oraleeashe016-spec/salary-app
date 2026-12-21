@@ -1531,7 +1531,7 @@ private fun AssetBlockCard(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Image(
@@ -1544,6 +1544,7 @@ private fun AssetBlockCard(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    softWrap = false,
                 )
             }
             Text(
