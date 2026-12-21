@@ -1,15 +1,17 @@
 package ru.example.salary
 
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.animation.shrinkOut
-import androidx.compose.animation.expandIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.AnimatedVisibility
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -556,15 +558,13 @@ private fun NotificationsContent(
     onReadAll: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val halfHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
     val unread = notices.count { it.key !in readKeys }
     val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
     val end = MaterialTheme.colorScheme.primary
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .height(halfHeight)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
@@ -684,8 +684,8 @@ private fun NotificationsContent(
 }
 
 /**
- * Окно уведомлений: появляется из правого верхнего угла, там же, где кнопка колокольчика,
- * и так же сворачивается обратно. Фон затемняется; нажатие на фон закрывает окно.
+ * Окно уведомлений: растёт из точки кнопки колокольчика и так же сворачивается обратно.
+ * Занимает почти весь экран с отступами. Фон затемняется; нажатие на фон закрывает окно.
  */
 @Composable
 private fun NotificationsOverlay(
@@ -693,56 +693,62 @@ private fun NotificationsOverlay(
     readKeys: List<String>,
     onReadAll: () -> Unit,
     onDismiss: () -> Unit,
+    origin: Offset,
 ) {
     val scope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(false) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
     LaunchedEffect(Unit) { visible = true }
+    val progress by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(durationMillis = 280),
+        label = "notifications",
+    )
     fun close() {
         scope.launch {
             visible = false
-            delay(260)
+            delay(300)
             onDismiss()
         }
+    }
+    val pivot = if (size.width > 0 && size.height > 0) {
+        TransformOrigin(origin.x / size.width, origin.y / size.height)
+    } else {
+        TransformOrigin.Center
     }
     Dialog(
         onDismissRequest = { close() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            AnimatedVisibility(
-                visible = visible,
-                modifier = Modifier.fillMaxSize(),
-                enter = fadeIn(tween(220)),
-                exit = fadeOut(tween(220)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.32f))
-                        .clickable { close() },
-                )
-            }
-            AnimatedVisibility(
-                visible = visible,
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { size = it }
+                .background(Color.Black.copy(alpha = 0.32f * progress))
+                .clickable { close() },
+        ) {
+            Surface(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .fillMaxSize()
                     .statusBarsPadding()
-                    .padding(top = 84.dp, start = 16.dp, end = 16.dp),
-                enter = fadeIn(tween(220)) + expandIn(expandFrom = Alignment.TopEnd, animationSpec = tween(300)),
-                exit = fadeOut(tween(200)) + shrinkOut(shrinkTowards = Alignment.TopEnd, animationSpec = tween(220)),
+                    .padding(start = 16.dp, end = 16.dp, top = 84.dp, bottom = 16.dp)
+                    .graphicsLayer {
+                        alpha = progress
+                        val scale = 0.12f + 0.88f * progress
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = pivot
+                    },
+                shape = RoundedCornerShape(28.dp),
+                color = Color.White,
+                shadowElevation = 8.dp,
             ) {
-                Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = Color.White,
-                    shadowElevation = 8.dp,
-                ) {
-                    NotificationsContent(
-                        notices = notices,
-                        readKeys = readKeys,
-                        onReadAll = onReadAll,
-                        onClose = { close() },
-                    )
-                }
+                NotificationsContent(
+                    notices = notices,
+                    readKeys = readKeys,
+                    onReadAll = onReadAll,
+                    onClose = { close() },
+                )
             }
         }
     }
@@ -753,6 +759,7 @@ private fun NotificationsOverlay(
 @Composable
 private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
     var showNotifications by rememberSaveable { mutableStateOf(false) }
+    var bellOrigin by remember { mutableStateOf(Offset.Zero) }
     var readKeys by rememberSaveable { mutableStateOf(listOf<String>()) }
     val notices = remember(state.schedule, state.earnings) { buildNotices(state) }
     val unreadCount = notices.count { it.key !in readKeys }
@@ -762,6 +769,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             readKeys = readKeys,
             onReadAll = { readKeys = notices.map { it.key } },
             onDismiss = { showNotifications = false },
+            origin = bellOrigin,
         )
     }
     // Блик ходит по капсуле, пока идёт обновление данных; когда данные загружены, остаётся статичный градиент.
@@ -829,6 +837,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             modifier = Modifier
                 .size(44.dp)
                 .background(Color.White, CircleShape)
+                .onGloballyPositioned { bellOrigin = it.boundsInWindow().center }
                 .clickable { showNotifications = true },
             contentAlignment = Alignment.Center,
         ) {
