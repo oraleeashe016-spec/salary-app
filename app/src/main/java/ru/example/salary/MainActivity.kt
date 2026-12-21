@@ -1,5 +1,15 @@
 package ru.example.salary
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.animation.shrinkOut
+import androidx.compose.animation.expandIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -102,8 +112,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -583,6 +591,70 @@ private fun NotificationsContent(notices: List<Notice>, readKeys: List<String>, 
     }
 }
 
+/**
+ * Окно уведомлений: появляется из правого верхнего угла, там же, где кнопка колокольчика,
+ * и так же сворачивается обратно. Фон затемняется; нажатие на фон закрывает окно.
+ */
+@Composable
+private fun NotificationsOverlay(
+    notices: List<Notice>,
+    readKeys: List<String>,
+    onReadAll: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    fun close() {
+        scope.launch {
+            visible = false
+            delay(260)
+            onDismiss()
+        }
+    }
+    Dialog(
+        onDismissRequest = { close() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            AnimatedVisibility(
+                visible = visible,
+                modifier = Modifier.fillMaxSize(),
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(220)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.32f))
+                        .clickable { close() },
+                )
+            }
+            AnimatedVisibility(
+                visible = visible,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 84.dp, start = 16.dp, end = 16.dp),
+                enter = fadeIn(tween(220)) + expandIn(expandFrom = Alignment.TopEnd, animationSpec = tween(300)),
+                exit = fadeOut(tween(200)) + shrinkOut(shrinkTowards = Alignment.TopEnd, animationSpec = tween(220)),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = Color.White,
+                    shadowElevation = 8.dp,
+                ) {
+                    NotificationsContent(
+                        notices = notices,
+                        readKeys = readKeys,
+                        onReadAll = onReadAll,
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Шапка главной: оранжевый логотип-пилюля, пометка офлайн и кнопка настроек. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -592,16 +664,12 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
     val notices = remember(state.schedule, state.earnings) { buildNotices(state) }
     val unreadCount = notices.count { it.key !in readKeys }
     if (showNotifications) {
-        ModalBottomSheet(
-            onDismissRequest = { showNotifications = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        ) {
-            NotificationsContent(
-                notices = notices,
-                readKeys = readKeys,
-                onReadAll = { readKeys = notices.map { it.key } },
-            )
-        }
+        NotificationsOverlay(
+            notices = notices,
+            readKeys = readKeys,
+            onReadAll = { readKeys = notices.map { it.key } },
+            onDismiss = { showNotifications = false },
+        )
     }
     // Блик ходит по капсуле, пока идёт обновление данных; когда данные загружены, остаётся статичный градиент.
     val sweep = remember { Animatable(1f) }
