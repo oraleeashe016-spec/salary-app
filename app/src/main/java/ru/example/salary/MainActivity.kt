@@ -1073,8 +1073,8 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
             .paint(painterResource(R.drawable.block_graph_bg), contentScale = ContentScale.Crop)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(
@@ -1085,7 +1085,6 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text("График", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Text("Смены и расписание", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(
                 modifier = Modifier
@@ -1125,7 +1124,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                         .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color.White.copy(alpha = 0.8f))
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -1151,7 +1150,6 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
             }
         }
 
-        Text("Мой график", style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (0..6).forEach { offset ->
                 val date = weekStart.plusDays(offset.toLong())
@@ -1177,8 +1175,8 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(28.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .height(24.dp)
+                            .clip(RoundedCornerShape(8.dp))
                             .background(
                                 if (isShift) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                 else Color(0xFFE8E8EC)
