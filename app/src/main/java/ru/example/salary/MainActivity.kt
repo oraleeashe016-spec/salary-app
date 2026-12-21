@@ -1231,7 +1231,7 @@ private fun ColumnScope.EmployeeDetails(
     // Один таймлайн на все блоки: общий кадр для всех пяти карточек.
     LaunchedEffect(Unit) {
         while (true) {
-            delay(180)
+            delay(90)
             UnifiedBackground.frame = (UnifiedBackground.frame + 1) % BLOCK_FRAMES.size
         }
     }
@@ -1739,13 +1739,36 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
 }
 
 /** Иллюстрация «карта и монеты» из архива; текст поверх рисуем отдельно. */
-/** Кадры анимации фона блоков (12 кадров, смена каждые 140 мс). */
-private val BLOCK_FRAMES = intArrayOf(
-    R.drawable.anim_block_01, R.drawable.anim_block_02, R.drawable.anim_block_03,
-    R.drawable.anim_block_04, R.drawable.anim_block_05, R.drawable.anim_block_06,
-    R.drawable.anim_block_07, R.drawable.anim_block_08, R.drawable.anim_block_09,
-    R.drawable.anim_block_10, R.drawable.anim_block_11, R.drawable.anim_block_12,
-)
+/** Кадры бесшовной волны для фона блоков (24 кадра, смена каждые 90 мс, цикл замкнут). */
+private val BLOCK_FRAMES = IntArray(24) { i ->
+    when (i + 1) {
+        1 -> R.drawable.anim_block_01
+        2 -> R.drawable.anim_block_02
+        3 -> R.drawable.anim_block_03
+        4 -> R.drawable.anim_block_04
+        5 -> R.drawable.anim_block_05
+        6 -> R.drawable.anim_block_06
+        7 -> R.drawable.anim_block_07
+        8 -> R.drawable.anim_block_08
+        9 -> R.drawable.anim_block_09
+        10 -> R.drawable.anim_block_10
+        11 -> R.drawable.anim_block_11
+        12 -> R.drawable.anim_block_12
+        13 -> R.drawable.anim_block_13
+        14 -> R.drawable.anim_block_14
+        15 -> R.drawable.anim_block_15
+        16 -> R.drawable.anim_block_16
+        17 -> R.drawable.anim_block_17
+        18 -> R.drawable.anim_block_18
+        19 -> R.drawable.anim_block_19
+        20 -> R.drawable.anim_block_20
+        21 -> R.drawable.anim_block_21
+        22 -> R.drawable.anim_block_22
+        23 -> R.drawable.anim_block_23
+        24 -> R.drawable.anim_block_24
+        else -> R.drawable.anim_block_01
+    }
+}
 
 /**
  * Общий фон пяти карточек: один кадр и одна система координат.
