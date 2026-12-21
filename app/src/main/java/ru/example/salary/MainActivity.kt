@@ -1028,54 +1028,22 @@ private fun ColumnScope.EmployeeDetails(
                 modifier = Modifier.height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight(), padding = 12.dp) {
-                    Row(
-                        modifier = Modifier.height(40.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            IconClock,
-                            contentDescription = null,
-                            tint = Color(0xFF7B4DDA),
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Text(
-                            "Часы:\nграфик / табель",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text(
-                        "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    )
-                }
-                DesignCard(modifier = Modifier.weight(1f).fillMaxHeight(), padding = 12.dp) {
-                    Row(
-                        modifier = Modifier.height(40.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            IconCoins,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Text(
-                            "Оклад",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text(
-                        employee.baseSalary.rub(),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    )
-                }
+                AssetBlockCard(
+                    modifier = Modifier.weight(1f),
+                    background = R.drawable.block_hours_bg,
+                    icon = R.drawable.block_hours_icon,
+                    decor = R.drawable.block_hours_calendar,
+                    title = "Часы:\nграфик / табель",
+                    value = "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
+                )
+                AssetBlockCard(
+                    modifier = Modifier.weight(1f),
+                    background = R.drawable.block_salary_bg,
+                    icon = R.drawable.block_salary_icon,
+                    decor = R.drawable.block_salary_coins,
+                    title = "Оклад",
+                    value = employee.baseSalary.rub(),
+                )
             }
         }
 
@@ -1539,6 +1507,63 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
 }
 
 /** Иллюстрация «карта и монеты» из архива; текст поверх рисуем отдельно. */
+/** Блок с фоном-волной и иконкой из набора ассетов «Часы» / «Оклад». Текст — настоящий, не картинка. */
+@Composable
+private fun AssetBlockCard(
+    modifier: Modifier,
+    background: Int,
+    icon: Int,
+    decor: Int,
+    title: String,
+    value: String,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .shadow(3.dp, shape, clip = false)
+            .clip(shape)
+            .paint(painterResource(background), contentScale = ContentScale.Crop)
+            .padding(12.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Image(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp),
+                )
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                value,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        Image(
+            painter = painterResource(decor),
+            contentDescription = null,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(64.dp),
+        )
+    }
+}
+
 @Composable
 private fun WalletIllustration(modifier: Modifier = Modifier) {
     Box(modifier = modifier) {
