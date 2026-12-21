@@ -9,7 +9,7 @@
     <ImageView
         android:id="@+id/widget_wave"
         android:layout_width="match_parent"
-        android:layout_height="110dp"
+        android:layout_height="70dp"
         android:layout_gravity="bottom"
         android:scaleType="fitXY"
         android:src="@drawable/widget_wave_orange" />
@@ -18,7 +18,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:padding="12dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -74,25 +74,25 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="#FFFFFFFF"
-                android:textSize="32sp"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/widget_eye"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:background="@drawable/btn_orange"
-                android:padding="10dp"
+                android:padding="8dp"
                 android:src="@drawable/ic_eye"
                 android:tint="#FFFFFFFF" />
 
             <ImageView
                 android:id="@+id/widget_refresh"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/btn_orange"
-                android:padding="10dp"
+                android:padding="8dp"
                 android:src="@drawable/ic_refresh"
                 android:tint="#FFFFFFFF" />
         </LinearLayout>
@@ -101,49 +101,9 @@
             android:id="@+id/widget_updated"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:maxLines="1"
             android:textColor="#FFFFE0CC"
             android:textSize="13sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/widget_active"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/pill_orange"
-                android:maxLines="1"
-                android:paddingStart="12dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="6dp"
-                android:textColor="#FFFFFFFF"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:id="@+id/widget_next"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/pill_dark"
-                android:maxLines="1"
-                android:paddingStart="12dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="6dp"
-                android:textColor="#FFFFD2B5"
-                android:textSize="12sp" />
-        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

@@ -6,7 +6,7 @@
     android:background="@drawable/widget_compact_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="16dp">
+    android:padding="12dp">
 
     <ImageView
         android:layout_width="40dp"
@@ -54,7 +54,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="#FFF5F7FB"
-                android:textSize="24sp"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
             <ImageView
@@ -89,8 +89,8 @@
 
     <TextView
         android:id="@+id/widget_shift"
-        android:layout_width="76dp"
-        android:layout_height="76dp"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
         android:layout_marginStart="12dp"
         android:background="@drawable/shift_circle"
         android:gravity="center"

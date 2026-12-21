@@ -71,7 +71,6 @@ abstract class SalaryVariantWidget : AppWidgetProvider() {
         val employee = name?.let { n -> cached?.employees?.find { it.name == n } }
         val visible = WidgetPrefs.amountVisible(context)
         val shift = WidgetPrefs.shift(context)
-        val nextShift = if (shift == 1) 2 else 1
 
         views.setTextViewText(R.id.widget_name, employee?.name ?: "DNS Зарплата")
         views.setTextViewText(
@@ -93,10 +92,6 @@ abstract class SalaryVariantWidget : AppWidgetProvider() {
             else -> "Смена $shift/2  ›"
         }
         views.setTextViewText(R.id.widget_shift, shiftText)
-        if (layoutRes == R.layout.widget_orange) {
-            views.setTextViewText(R.id.widget_active, "Текущая смена: $shift")
-            views.setTextViewText(R.id.widget_next, "Следующая: $nextShift")
-        }
         views.setImageViewResource(
             R.id.widget_eye,
             if (visible) R.drawable.ic_eye else R.drawable.ic_eye_off,
