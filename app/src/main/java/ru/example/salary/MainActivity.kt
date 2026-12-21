@@ -79,7 +79,10 @@ import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
@@ -1229,7 +1232,17 @@ private fun ColumnScope.EmployeeDetails(
     onBack: () -> Unit,
 ) {
     // Один таймлайн на все блоки: общий кадр для всех пяти карточек.
-    LaunchedEffect(Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var visible by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            visible = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(visible) {
+        if (!visible) return@LaunchedEffect
         while (true) {
             delay(90)
             UnifiedBackground.frame = (UnifiedBackground.frame + 1) % BLOCK_FRAMES.size
@@ -1793,9 +1806,17 @@ private object UnifiedBackground {
     }
 }
 
+/** Кадры декодируются один раз на процесс, а не на каждую карточку. */
+private object BlockFrames {
+    private var cache: List<ImageBitmap>? = null
+    fun get(res: android.content.res.Resources): List<ImageBitmap> =
+        cache ?: BLOCK_FRAMES.map { android.graphics.BitmapFactory.decodeResource(res, it).asImageBitmap() }
+            .also { cache = it }
+}
+
 /** Поверхность карточки: рисует свой фрагмент общего анимированного фона. */
 private fun Modifier.unifiedSurface(id: String, cornerDp: Dp = 24.dp): Modifier = composed {
-    val frames = BLOCK_FRAMES.map { ImageBitmap.imageResource(LocalContext.current.resources, it) }
+    val frames = BlockFrames.get(LocalContext.current.resources)
     val shape = RoundedCornerShape(cornerDp)
     DisposableEffect(id) {
         onDispose { UnifiedBackground.rects.remove(id) }
