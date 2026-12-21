@@ -21,6 +21,7 @@ class SalaryWidget : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, SalaryWidget::class.java))
             if (ids.isNotEmpty()) manager.updateAppWidget(ids, buildViews(context))
+            SalaryVariants.updateAll(context)
         }
 
         internal fun buildViews(context: Context): RemoteViews {
