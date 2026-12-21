@@ -99,7 +99,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.example.salary.data.DayEarning
 import ru.example.salary.data.Employee
+import ru.example.salary.data.ScheduleDay
+import ru.example.salary.data.ScheduleParser
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
@@ -424,6 +428,7 @@ private fun MainScreen(
                     dataTime = state.dataTime,
                     onOpenPremiums = onOpenPremiums,
                     onOpenMonth = onOpenMonth,
+                    schedule = state.schedule,
                     onBack = vm::clearSelection,
                 )
             }
@@ -1049,6 +1054,115 @@ private fun MonthScreen(
     }
 }
 
+/** Блок «График»: статистика месяца и неделя «Мой график». Данные — из таблицы графика. */
+@Composable
+private fun ScheduleBlock(schedule: List<ScheduleDay>) {
+    val today = LocalDate.now(ZoneId.systemDefault())
+    val monthTitle = ScheduleParser.sheetName(YearMonth.from(today))
+        .replaceFirstChar { it.uppercase() }
+    val shifts = schedule.count { it.hours > 0 }
+    val hours = schedule.sumOf { it.hours }
+    val offDays = schedule.count { it.code == "В" || it.code == "ОТ" }
+    val weekStart = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val weekNames = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+    val shape = RoundedCornerShape(24.dp)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(3.dp, shape, clip = false)
+            .clip(shape)
+            .paint(painterResource(R.drawable.block_graph_bg), contentScale = ContentScale.Crop)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("График", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text("Смены и расписание", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(monthTitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+        if (schedule.isEmpty()) {
+            Text(
+                "График пока не загружен. Добавьте ссылку на таблицу в настройках.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@Column
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                "Смен" to shifts.toString(),
+                "Часов по графику" to "%.0f".format(hours),
+                "Выходных" to offDays.toString(),
+            ).forEach { (label, value) ->
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.75f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                ) {
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                }
+            }
+        }
+
+        Text("Мой график", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (0..6).forEach { offset ->
+                val date = weekStart.plusDays(offset.toLong())
+                val day = schedule.find { it.date == date }
+                val isShift = (day?.hours ?: 0.0) > 0
+                val isToday = date == today
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        weekNames[offset],
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (offset >= 5) Color(0xFFD9342B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "${date.dayOfMonth}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (isToday) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (isShift) MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                                else Color(0xFFE8E8EC)
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            when {
+                                day == null -> "—"
+                                isShift -> "Д"
+                                else -> day.code
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            color = if (isShift) Color.White else Color(0xFF6B6B73),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ColumnScope.EmployeeDetails(
     employee: Employee,
@@ -1056,6 +1170,7 @@ private fun ColumnScope.EmployeeDetails(
     dataTime: Long?,
     onOpenPremiums: () -> Unit,
     onOpenMonth: () -> Unit,
+    schedule: List<ScheduleDay>,
     onBack: () -> Unit,
 ) {
     LazyColumn(
@@ -1195,6 +1310,10 @@ private fun ColumnScope.EmployeeDetails(
                     value = employee.baseSalary.rub(),
                 )
             }
+        }
+
+        item {
+            ScheduleBlock(schedule = schedule)
         }
 
         item {
