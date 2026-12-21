@@ -19,7 +19,7 @@
         android:layout_height="match_parent"
         android:gravity="center_vertical"
         android:orientation="vertical"
-        android:padding="6dp">
+        android:padding="8dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -75,25 +75,25 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="#FFFFFFFF"
-                android:textSize="22sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/widget_eye"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="@drawable/btn_orange"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:src="@drawable/ic_eye"
                 android:tint="#FFFFFFFF" />
 
             <ImageView
                 android:id="@+id/widget_refresh"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/btn_orange"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:src="@drawable/ic_refresh"
                 android:tint="#FFFFFFFF" />
         </LinearLayout>
@@ -105,6 +105,6 @@
             android:layout_marginTop="0dp"
             android:maxLines="1"
             android:textColor="#FFFFE0CC"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
     </LinearLayout>
 </FrameLayout>
