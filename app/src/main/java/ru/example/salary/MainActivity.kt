@@ -101,6 +101,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -507,9 +510,100 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
     }
 }
 
+/** Одно уведомление: напоминание о смене или выходном, либо заработок за вчера. */
+private data class Notice(val key: String, val title: String, val text: String)
+
+private fun buildNotices(state: UiState): List<Notice> {
+    val today = LocalDate.now(ZoneId.systemDefault())
+    fun shiftNotice(day: LocalDate, label: String): Notice? {
+        val d = state.schedule.find { it.date == day } ?: return null
+        val title = when {
+            d.hours > 0 -> "$label смена"
+            d.code == "В" -> "$label выходной"
+            d.code == "ОТ" -> "$label отпуск"
+            else -> return null
+        }
+        return Notice("shift-$day", title, d.note)
+    }
+    val yesterday = today.minusDays(1)
+    val earned = state.earnings.find { it.date == yesterday }?.amount
+    return listOfNotNull(
+        shiftNotice(today, "Сегодня"),
+        shiftNotice(today.plusDays(1), "Завтра"),
+        Notice(
+            key = "earn-$yesterday",
+            title = "Заработок за вчера",
+            text = earned?.rub() ?: "Данных за вчера пока нет",
+        ),
+    )
+}
+
+/** Содержимое окна уведомлений: занимает половину экрана, внизу кнопка «Прочитать все». */
+@Composable
+private fun NotificationsContent(notices: List<Notice>, readKeys: List<String>, onReadAll: () -> Unit) {
+    val halfHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(halfHeight)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Уведомления", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (notices.isEmpty()) {
+                Text("Пока нет уведомлений.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            notices.forEach { notice ->
+                val unread = notice.key !in readKeys
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (unread) Color(0xFFFFF1E6) else Color(0xFFF2F2F5))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(notice.title, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text(notice.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        Button(
+            onClick = onReadAll,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Прочитать все")
+        }
+    }
+}
+
 /** Шапка главной: оранжевый логотип-пилюля, пометка офлайн и кнопка настроек. */
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
+    var showNotifications by rememberSaveable { mutableStateOf(false) }
+    var readKeys by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val notices = remember(state.schedule, state.earnings) { buildNotices(state) }
+    val unreadCount = notices.count { it.key !in readKeys }
+    if (showNotifications) {
+        ModalBottomSheet(
+            onDismissRequest = { showNotifications = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            NotificationsContent(
+                notices = notices,
+                readKeys = readKeys,
+                onReadAll = { readKeys = notices.map { it.key } },
+            )
+        }
+    }
     // Блик ходит по капсуле, пока идёт обновление данных; когда данные загружены, остаётся статичный градиент.
     val sweep = remember { Animatable(1f) }
     LaunchedEffect(state.loading) {
@@ -574,7 +668,8 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .background(Color.White, CircleShape),
+                .background(Color.White, CircleShape)
+                .clickable { showNotifications = true },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -583,13 +678,15 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp),
             )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 10.dp, end = 10.dp)
-                    .size(8.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape),
-            )
+            if (unreadCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 10.dp, end = 10.dp)
+                        .size(8.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                )
+            }
         }
         Box(
             modifier = Modifier
@@ -1309,7 +1406,15 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                 val isShift = (day?.hours ?: 0.0) > 0
                 val isToday = date == today
                 Column(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (isToday) Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFFFF1E6))
+                                .padding(vertical = 4.dp)
+                            else Modifier
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
@@ -1534,8 +1639,8 @@ private fun ColumnScope.EmployeeDetails(
                     modifier = Modifier.weight(1f),
                     icon = IconClock,
                     decor = R.drawable.block_hours_calendar,
-                    title = "Часы: график",
-                    value = "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
+                    title = "Часы",
+                    value = "%.0f".format(schedule.sumOf { it.hours }),
                 )
                 AssetBlockCard(
                     modifier = Modifier.weight(1f),
