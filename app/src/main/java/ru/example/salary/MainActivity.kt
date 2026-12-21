@@ -674,7 +674,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
         Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 // Свайп вправо — назад на главную.
