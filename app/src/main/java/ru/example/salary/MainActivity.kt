@@ -1075,12 +1075,16 @@ private fun MonthScreen(
                                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                     )
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (amount != null && average != null) {
-                                        DiffBadge(amount - average)
-                                        Text("  ")
-                                    }
-                                    Text(amount?.rub() ?: "—", style = MaterialTheme.typography.bodyLarge)
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(Color.White)
+                                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                                ) {
+                                    Text(
+                                        amount?.let { if (it > 0) "+" + it.rub() else it.rub() } ?: "—",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
                                 }
                             }
                             day.note?.let {
