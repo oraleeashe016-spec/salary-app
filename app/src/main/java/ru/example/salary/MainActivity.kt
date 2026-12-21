@@ -1407,11 +1407,11 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .padding(vertical = 4.dp)
                         .then(
                             if (isToday) Modifier
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Color(0xFFFFF1E6))
-                                .padding(vertical = 4.dp)
                             else Modifier
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -1639,7 +1639,7 @@ private fun ColumnScope.EmployeeDetails(
                     icon = IconClock,
                     decor = R.drawable.block_hours_calendar,
                     title = "Часы",
-                    value = "%.0f".format(schedule.sumOf { it.hours }),
+                    value = "%.0f / %.0f".format(employee.timesheetHours, schedule.sumOf { it.hours }),
                 )
                 AssetBlockCard(
                     modifier = Modifier.weight(1f),
