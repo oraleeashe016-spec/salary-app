@@ -1183,7 +1183,7 @@ private fun ColumnScope.EmployeeDetails(
                     background = R.drawable.block_hours_bg,
                     icon = IconClock,
                     decor = R.drawable.block_hours_calendar,
-                    title = "Часы:\nграфик / табель",
+                    title = "Часы: график",
                     value = "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
                 )
                 AssetBlockCard(
@@ -1618,7 +1618,8 @@ private fun AssetBlockCard(
             contentDescription = null,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .size(48.dp),
+                .offset(y = 8.dp)
+                .size(40.dp),
         )
     }
 }
