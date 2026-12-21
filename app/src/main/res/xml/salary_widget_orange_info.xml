@@ -3,6 +3,7 @@
     android:initialLayout="@layout/widget_orange"
     android:minWidth="250dp"
     android:minHeight="100dp"
+    android:maxResizeHeight="110dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />
