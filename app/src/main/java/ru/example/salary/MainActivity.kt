@@ -339,7 +339,15 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
             Screen.PREMIUMS -> {
                 val selected = state.selected
                 if (selected != null) {
-                    PremiumScreen(employee = selected, onBack = { go(Screen.MAIN) })
+                    PremiumScreen(
+                        state = state,
+                        employee = selected,
+                        onBack = { go(Screen.MAIN) },
+                        onChangeEmployee = {
+                            vm.clearSelection()
+                            go(Screen.MAIN)
+                        },
+                    )
                 } else {
                     MainScreen(
                         state = state,
@@ -628,6 +636,30 @@ private fun NotificationsContent(
                 Row(modifier = Modifier.height(IntrinsicSize.Min)) {
                     Column(
                         modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp, bottom = 16.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            notice.group,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            color = Color(0xFF9CA3AF),
+                        )
+                        Text(
+                            notice.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        )
+                        Text(
+                            notice.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
                             .width(16.dp)
                             .fillMaxHeight(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -650,29 +682,6 @@ private fun NotificationsContent(
                                     .background(Color(0xFFE5E7EB)),
                             )
                         }
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 12.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            notice.group,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                            color = Color(0xFF9CA3AF),
-                        )
-                        Text(
-                            notice.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        )
-                        Text(
-                            notice.text,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }
@@ -1189,35 +1198,30 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PremiumScreen(employee: Employee, onBack: () -> Unit) {
+private fun PremiumScreen(
+    state: UiState,
+    employee: Employee,
+    onBack: () -> Unit,
+    onChangeEmployee: () -> Unit,
+) {
     val fixed = employee.premiums.firstOrNull { it.name.startsWith("Фикс") }?.amount
     val common = employee.premiums.firstOrNull { it.name == "Премия Общая" }?.amount
     val categories = employee.premiums
         .filter { !it.name.startsWith("Фикс") && it.name != "Премия Общая" }
         .sortedByDescending { it.amount }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Премии") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Назад")
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    Scaffold { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 // Свайп вправо — назад на главную.
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            HomeHeader(state = state, onChangeEmployee = onChangeEmployee)
             Text(employee.name, style = MaterialTheme.typography.titleLarge)
             Text(
                 "${employee.store} · ${employee.role}",
