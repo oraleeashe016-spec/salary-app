@@ -16,7 +16,7 @@
         android:src="@drawable/ic_briefcase"
         android:tint="#FFFFFFFF" />
 
-    <View
+    <FrameLayout
         android:layout_width="1dp"
         android:layout_height="match_parent"
         android:layout_marginStart="12dp"
