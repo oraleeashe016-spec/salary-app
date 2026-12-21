@@ -3,7 +3,7 @@
     android:initialLayout="@layout/widget_orange"
     android:minWidth="300dp"
     android:minHeight="50dp"
-    android:targetCellWidth="3"
+    android:targetCellWidth="4"
     android:targetCellHeight="1"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
