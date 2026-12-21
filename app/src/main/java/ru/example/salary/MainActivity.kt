@@ -97,6 +97,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.paint
@@ -697,9 +698,8 @@ private fun NotificationsOverlay(
 ) {
     val scope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(false) }
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    // Положение самого окна диалога: кнопка и диалог живут в разных окнах, поэтому точку пересчитываем относительно диалога.
-    var dialogPos by remember { mutableStateOf(Offset.Zero) }
+    // Границы самой поверхности окна (с отступами), именно её масштабируем.
+    var surfaceBounds by remember { mutableStateOf(Rect.Zero) }
     LaunchedEffect(Unit) { visible = true }
     val progress by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
@@ -713,10 +713,10 @@ private fun NotificationsOverlay(
             onDismiss()
         }
     }
-    val pivot = if (size.width > 0 && size.height > 0) {
+    val pivot = if (surfaceBounds.width > 0f && surfaceBounds.height > 0f) {
         TransformOrigin(
-            (origin.x - dialogPos.x) / size.width,
-            (origin.y - dialogPos.y) / size.height,
+            (origin.x - surfaceBounds.left) / surfaceBounds.width,
+            (origin.y - surfaceBounds.top) / surfaceBounds.height,
         )
     } else {
         TransformOrigin.Center
@@ -728,8 +728,6 @@ private fun NotificationsOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .onSizeChanged { size = it }
-                .onGloballyPositioned { dialogPos = it.boundsInWindow().topLeft }
                 .background(Color.Black.copy(alpha = 0.32f * progress))
                 .clickable { close() },
         ) {
@@ -738,6 +736,7 @@ private fun NotificationsOverlay(
                     .fillMaxSize()
                     .statusBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, top = 84.dp, bottom = 16.dp)
+                    .onGloballyPositioned { surfaceBounds = it.boundsInWindow() }
                     .graphicsLayer {
                         alpha = progress
                         val scale = 0.12f + 0.88f * progress
