@@ -94,6 +94,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -1014,47 +1016,100 @@ private fun MonthScreen(
                 }
             }
 
-            items(earnings, key = { it.date.toString() }) { day ->
+            itemsIndexed(earnings, key = { _, d -> d.date.toString() }) { index, day ->
                 val amount = day.amount
-                DesignCard(
-                    modifier = Modifier.clickable { onOpenDay(day.date) },
-                    padding = 12.dp,
-                    verticalSpacing = 4.dp,
+                val active = index == 0
+                val accent = Color(0xFFF47700)
+                val cardShape = RoundedCornerShape(24.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .clickable { onOpenDay(day.date) },
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    TimelineRail(
+                        active = active,
+                        first = index == 0,
+                        last = index == earnings.lastIndex,
+                        modifier = Modifier.width(36.dp).fillMaxHeight(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .shadow(3.dp, cardShape, clip = false)
+                            .clip(cardShape)
+                            .background(if (active) Color(0xFFFFF1E6) else Color.White),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(
-                                IconCalendar,
+                        if (active) {
+                            Image(
+                                painter = painterResource(R.drawable.timeline_wave_bottom),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(24.dp),
-                            )
-                            Text(
-                                day.date.format(DATE_FMT),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                contentScale = ContentScale.Crop,
+                                alignment = Alignment.BottomCenter,
+                                modifier = Modifier.matchParentSize(),
                             )
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (amount != null && average != null) {
-                                DiffBadge(amount - average)
-                                Text("  ")
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Icon(
+                                        IconCalendar,
+                                        contentDescription = null,
+                                        tint = if (active) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                    Text(
+                                        day.date.format(DATE_FMT),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    )
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (amount != null && average != null) {
+                                        DiffBadge(amount - average)
+                                        Text("  ")
+                                    }
+                                    Text(amount?.rub() ?: "—", style = MaterialTheme.typography.bodyLarge)
+                                }
                             }
-                            Text(amount?.rub() ?: "—", style = MaterialTheme.typography.bodyLarge)
+                            day.note?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
-                    }
-                    day.note?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
+        }
+    }
+}
+
+/** Вертикальная линия таймлайна с маркерами (по ассету timeline-rail). */
+@Composable
+private fun TimelineRail(active: Boolean, first: Boolean, last: Boolean, modifier: Modifier) {
+    val line = Color(0xFFC7CBD1)
+    val accent = Color(0xFFF47700)
+    Canvas(modifier = modifier) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val lineW = 2.5.dp.toPx()
+        if (!first) drawLine(line, Offset(cx, 0f), Offset(cx, cy), lineW, StrokeCap.Round)
+        if (!last) drawLine(line, Offset(cx, cy), Offset(cx, size.height), lineW, StrokeCap.Round)
+        if (active) {
+            drawCircle(Color.White, 10.dp.toPx(), Offset(cx, cy))
+            drawCircle(accent, 8.dp.toPx(), Offset(cx, cy), style = Stroke(4.dp.toPx()))
+        } else {
+            drawCircle(Color.White, 9.dp.toPx(), Offset(cx, cy))
+            drawCircle(line, 8.dp.toPx(), Offset(cx, cy), style = Stroke(3.dp.toPx()))
         }
     }
 }
