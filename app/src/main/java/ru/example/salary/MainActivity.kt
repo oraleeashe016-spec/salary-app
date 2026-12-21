@@ -698,6 +698,8 @@ private fun NotificationsOverlay(
     val scope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(false) }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    // Положение самого окна диалога: кнопка и диалог живут в разных окнах, поэтому точку пересчитываем относительно диалога.
+    var dialogPos by remember { mutableStateOf(Offset.Zero) }
     LaunchedEffect(Unit) { visible = true }
     val progress by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
@@ -712,7 +714,10 @@ private fun NotificationsOverlay(
         }
     }
     val pivot = if (size.width > 0 && size.height > 0) {
-        TransformOrigin(origin.x / size.width, origin.y / size.height)
+        TransformOrigin(
+            (origin.x - dialogPos.x) / size.width,
+            (origin.y - dialogPos.y) / size.height,
+        )
     } else {
         TransformOrigin.Center
     }
@@ -724,6 +729,7 @@ private fun NotificationsOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .onSizeChanged { size = it }
+                .onGloballyPositioned { dialogPos = it.positionInWindow() }
                 .background(Color.Black.copy(alpha = 0.32f * progress))
                 .clickable { close() },
         ) {
