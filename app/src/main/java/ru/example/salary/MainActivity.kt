@@ -139,7 +139,7 @@ private val DesignLight = lightColorScheme(
     error = Color(0xFFB3261E),
 )
 
-private enum class Screen { MAIN, SETTINGS, PREMIUMS, DAY }
+private enum class Screen { MAIN, SETTINGS, PREMIUMS, DAY, MONTH }
 
 private const val SWIPE_THRESHOLD_PX = 120f
 
@@ -261,6 +261,8 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
 
     // Дата выбранного дня для экрана «День» (строкой, чтобы сохранялась при повороте).
     var dayIso by rememberSaveable { mutableStateOf<String?>(null) }
+    // Откуда открыт день: из «По дням» или с главной — от этого зависит «Назад».
+    var dayFromMonth by rememberSaveable { mutableStateOf(false) }
 
     // Без сохранённой ссылки сразу открываем настройки.
     LaunchedEffect(Unit) {
@@ -275,9 +277,11 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
             state = state,
             vm = vm,
             onOpenPremiums = { go(Screen.PREMIUMS) },
+            onOpenMonth = { go(Screen.MONTH) },
             onOpenSettings = { go(Screen.SETTINGS) },
             onOpenDay = { date ->
                 dayIso = date.toString()
+                dayFromMonth = false
                 go(Screen.DAY)
             },
         )
@@ -291,6 +295,7 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
                     state = state,
                     vm = vm,
                     onOpenPremiums = {},
+                    onOpenMonth = {},
                     onOpenSettings = { go(Screen.SETTINGS) },
                     onOpenDay = {},
                 )
@@ -304,7 +309,24 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
                     amount = state.earnings.find { it.date == date }?.amount,
                     note = state.earnings.find { it.date == date }?.note,
                     premiums = vm.dayPremiums(date),
+                    onBack = { go(if (dayFromMonth) Screen.MONTH else Screen.MAIN) },
+                )
+            } else {
+                go(Screen.MAIN)
+            }
+        }
+        Screen.MONTH -> {
+            val selected = state.selected
+            if (selected != null) {
+                MonthScreen(
+                    employee = selected,
+                    earnings = state.earnings,
                     onBack = { go(Screen.MAIN) },
+                    onOpenDay = { date ->
+                        dayIso = date.toString()
+                        dayFromMonth = true
+                        go(Screen.DAY)
+                    },
                 )
             } else {
                 go(Screen.MAIN)
@@ -318,6 +340,7 @@ private fun MainScreen(
     state: UiState,
     vm: MainViewModel,
     onOpenPremiums: () -> Unit,
+    onOpenMonth: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
 ) {
@@ -400,7 +423,7 @@ private fun MainScreen(
                     earnings = state.earnings,
                     dataTime = state.dataTime,
                     onOpenPremiums = onOpenPremiums,
-                    onOpenDay = onOpenDay,
+                    onOpenMonth = onOpenMonth,
                     onBack = vm::clearSelection,
                 )
             }
@@ -896,19 +919,145 @@ private fun ColumnScope.EmployeePicker(employees: List<Employee>, onPick: (Emplo
     }
 }
 
+/** Экран «С начала месяца»: список «По дням», вынесен с главной. */
+@Composable
+private fun MonthScreen(
+    employee: Employee,
+    earnings: List<DayEarning>,
+    onBack: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
+) {
+    // Сравнение дней: среднее и отклонение каждого дня от него.
+    val worked = earnings.filter { it.amount != null }
+    val average = worked.mapNotNull { it.amount }.average().takeIf { worked.isNotEmpty() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            // Свайп вправо — назад на главную.
+            .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Назад")
+            }
+            Text(
+                "С начала месяца · ${employee.name}",
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+            )
+        }
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            IconChart,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(26.dp),
+                        )
+                        Text(
+                            "По дням",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        )
+                    }
+                    if (earnings.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .shadow(3.dp, CircleShape, clip = false)
+                                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                                .clickable { onOpenDay(earnings.first().date) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                IconCalendar,
+                                contentDescription = "Последний день",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (earnings.isEmpty()) {
+                item {
+                    Text(
+                        "Заработок по дням появится, когда приложение откроется во второй раз.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
+            items(earnings, key = { it.date.toString() }) { day ->
+                val amount = day.amount
+                DesignCard(
+                    modifier = Modifier.clickable { onOpenDay(day.date) },
+                    padding = 12.dp,
+                    verticalSpacing = 4.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                IconCalendar,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(24.dp),
+                            )
+                            Text(
+                                day.date.format(DATE_FMT),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (amount != null && average != null) {
+                                DiffBadge(amount - average)
+                                Text("  ")
+                            }
+                            Text(amount?.rub() ?: "—", style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                    day.note?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ColumnScope.EmployeeDetails(
     employee: Employee,
     earnings: List<DayEarning>,
     dataTime: Long?,
     onOpenPremiums: () -> Unit,
-    onOpenDay: (LocalDate) -> Unit,
+    onOpenMonth: () -> Unit,
     onBack: () -> Unit,
 ) {
-    // Сравнение дней: среднее и отклонение каждого дня от него.
-    val worked = earnings.filter { it.amount != null }
-    val average = worked.mapNotNull { it.amount }.average().takeIf { worked.isNotEmpty() }
-
     LazyColumn(
         modifier = Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -962,6 +1111,7 @@ private fun ColumnScope.EmployeeDetails(
                             painterResource(R.drawable.bg_block_wave),
                             contentScale = ContentScale.Crop,
                         )
+                        .clickable { onOpenMonth() }
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -1031,7 +1181,7 @@ private fun ColumnScope.EmployeeDetails(
                 AssetBlockCard(
                     modifier = Modifier.weight(1f),
                     background = R.drawable.block_hours_bg,
-                    icon = R.drawable.block_hours_icon,
+                    icon = IconClock,
                     decor = R.drawable.block_hours_calendar,
                     title = "Часы:\nграфик / табель",
                     value = "%.0f / %.0f".format(employee.scheduledHours, employee.timesheetHours),
@@ -1039,7 +1189,7 @@ private fun ColumnScope.EmployeeDetails(
                 AssetBlockCard(
                     modifier = Modifier.weight(1f),
                     background = R.drawable.block_salary_bg,
-                    icon = R.drawable.block_salary_icon,
+                    icon = IconCoins,
                     decor = R.drawable.block_salary_coins,
                     title = "Оклад",
                     value = employee.baseSalary.rub(),
@@ -1098,99 +1248,6 @@ private fun ColumnScope.EmployeeDetails(
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                }
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(
-                        IconChart,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(26.dp),
-                    )
-                    Text(
-                        "По дням",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    )
-                }
-                if (earnings.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .shadow(3.dp, CircleShape, clip = false)
-                            .background(MaterialTheme.colorScheme.surface, CircleShape)
-                            .clickable { onOpenDay(earnings.first().date) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            IconCalendar,
-                            contentDescription = "Последний день",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-            }
-        }
-
-        if (earnings.isEmpty()) {
-            item {
-                Text(
-                    "Заработок по дням появится, когда приложение откроется во второй раз.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-
-        items(earnings, key = { it.date.toString() }) { day ->
-            val amount = day.amount
-            DesignCard(
-                modifier = Modifier.clickable { onOpenDay(day.date) },
-                padding = 12.dp,
-                verticalSpacing = 4.dp,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            IconCalendar,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Text(
-                            day.date.format(DATE_FMT),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (amount != null && average != null) {
-                            DiffBadge(amount - average)
-                            Text("  ")
-                        }
-                        Text(amount?.rub() ?: "—", style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-                day.note?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -1512,7 +1569,7 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
 private fun AssetBlockCard(
     modifier: Modifier,
     background: Int,
-    icon: Int,
+    icon: ImageVector,
     decor: Int,
     title: String,
     value: String,
@@ -1534,10 +1591,11 @@ private fun AssetBlockCard(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Image(
-                    painter = painterResource(icon),
+                Icon(
+                    icon,
                     contentDescription = null,
-                    modifier = Modifier.size(40.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp),
                 )
                 Text(
                     title,
