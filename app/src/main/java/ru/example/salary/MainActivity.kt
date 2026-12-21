@@ -584,7 +584,6 @@ private fun NotificationsContent(notices: List<Notice>, readKeys: List<String>, 
 }
 
 /** Шапка главной: оранжевый логотип-пилюля, пометка офлайн и кнопка настроек. */
-@Composable
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
