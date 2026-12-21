@@ -10,6 +10,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -46,7 +50,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -417,7 +420,6 @@ private fun MainScreen(
                 }
                 return@Column
             }
-            if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             val selected = state.selected
@@ -494,19 +496,40 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
 /** Шапка главной: оранжевый логотип-пилюля, пометка офлайн и кнопка настроек. */
 @Composable
 private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
+    // Блик ходит по капсуле, пока идёт обновление данных; когда данные загружены, остаётся статичный градиент.
+    val sweep = remember { Animatable(1f) }
+    LaunchedEffect(state.loading) {
+        while (state.loading) {
+            sweep.snapTo(0f)
+            sweep.animateTo(1f, tween(1400, easing = LinearEasing))
+        }
+    }
+    val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
+    val end = MaterialTheme.colorScheme.primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
-            .background(
-                androidx.compose.ui.graphics.Brush.horizontalGradient(
-                    listOf(
-                        lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f),
-                        MaterialTheme.colorScheme.primary,
-                    ),
-                ),
-                RoundedCornerShape(50),
-            )
+            .drawBehind {
+                val radius = CornerRadius(size.height / 2f)
+                drawRoundRect(
+                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
+                    cornerRadius = radius,
+                )
+                val p = sweep.value
+                if (p < 1f) {
+                    val c = size.width * (-0.4f + 1.8f * p)
+                    val half = size.width * 0.35f
+                    drawRoundRect(
+                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.5f), Color.Transparent),
+                            startX = c - half,
+                            endX = c + half,
+                        ),
+                        cornerRadius = radius,
+                    )
+                }
+            }
             .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
