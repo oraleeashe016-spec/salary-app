@@ -309,6 +309,7 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
             Screen.MAIN -> MainScreen(
                 state = state,
                 vm = vm,
+                tab = tab,
                 onOpenPremiums = { go(Screen.PREMIUMS) },
                 onOpenMonth = { go(Screen.MONTH) },
                 onOpenSettings = { go(Screen.SETTINGS) },
@@ -327,6 +328,7 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
                     MainScreen(
                         state = state,
                         vm = vm,
+                        tab = tab,
                         onOpenPremiums = {},
                         onOpenMonth = {},
                         onOpenSettings = { go(Screen.SETTINGS) },
