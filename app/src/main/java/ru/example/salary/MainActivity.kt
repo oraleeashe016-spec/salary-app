@@ -949,21 +949,40 @@ private fun MonthScreen(
             .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // Капсула как у шапки главной: тот же градиент, круглая белая кнопка справа от текста.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(percent = 50))
-                .background(MaterialTheme.colorScheme.primary)
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(
+                            lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f),
+                            MaterialTheme.colorScheme.primary,
+                        ),
+                    ),
+                    RoundedCornerShape(50),
+                )
+                .padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Назад", tint = Color.White)
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(Color.White, CircleShape)
+                    .clickable { onBack() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.ArrowBack,
+                    contentDescription = "Назад",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp),
+                )
             }
             Text(
                 "С начала месяца · ${employee.name}",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = Color.White,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
