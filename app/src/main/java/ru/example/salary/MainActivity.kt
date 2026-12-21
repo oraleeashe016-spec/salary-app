@@ -729,7 +729,7 @@ private fun NotificationsOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .onSizeChanged { size = it }
-                .onGloballyPositioned { dialogPos = it.positionInWindow() }
+                .onGloballyPositioned { dialogPos = it.boundsInWindow().topLeft }
                 .background(Color.Black.copy(alpha = 0.32f * progress))
                 .clickable { close() },
         ) {
