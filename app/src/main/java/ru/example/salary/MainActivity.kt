@@ -1718,7 +1718,7 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
 }
 
 /** Иллюстрация «карта и монеты» из архива; текст поверх рисуем отдельно. */
-/** Кадры анимации фона блоков (12 кадров, смена каждые 140 мс). */
+/** Кадры анимации фона блоков (12 кадров, смена каждые 180 мс). */
 private val BLOCK_FRAMES = intArrayOf(
     R.drawable.anim_block_01, R.drawable.anim_block_02, R.drawable.anim_block_03,
     R.drawable.anim_block_04, R.drawable.anim_block_05, R.drawable.anim_block_06,
@@ -1732,7 +1732,7 @@ private fun animatedBlockPainter(): Painter {
     var frame by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(140)
+            delay(180)
             frame = (frame + 1) % BLOCK_FRAMES.size
         }
     }
