@@ -278,6 +278,8 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
     var dayIso by rememberSaveable { mutableStateOf<String?>(null) }
     // Откуда открыт день: из «По дням» или с главной — от этого зависит «Назад».
     var dayFromMonth by rememberSaveable { mutableStateOf(false) }
+    // Выбранная вкладка нижнего меню: 0 — главная, 1 — график, 2 — выплаты.
+    var tab by rememberSaveable { mutableStateOf(0) }
 
     // Без сохранённой ссылки сразу открываем настройки.
     LaunchedEffect(Unit) {
@@ -287,65 +289,83 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
     // Кнопка «Назад» на настройках и премиях возвращает на главную, а не закрывает приложение.
     BackHandler(enabled = screen != Screen.MAIN) { go(Screen.MAIN) }
 
-    when (screen) {
-        Screen.MAIN -> MainScreen(
-            state = state,
-            vm = vm,
-            onOpenPremiums = { go(Screen.PREMIUMS) },
-            onOpenMonth = { go(Screen.MONTH) },
-            onOpenSettings = { go(Screen.SETTINGS) },
-            onOpenDay = { date ->
-                dayIso = date.toString()
-                dayFromMonth = false
-                go(Screen.DAY)
-            },
-        )
-        Screen.SETTINGS -> SettingsScreen(state = state, vm = vm, onBack = { go(Screen.MAIN) })
-        Screen.PREMIUMS -> {
-            val selected = state.selected
-            if (selected != null) {
-                PremiumScreen(employee = selected, onBack = { go(Screen.MAIN) })
-            } else {
-                MainScreen(
-                    state = state,
-                    vm = vm,
-                    onOpenPremiums = {},
-                    onOpenMonth = {},
-                    onOpenSettings = { go(Screen.SETTINGS) },
-                    onOpenDay = {},
-                )
+    Scaffold(
+        bottomBar = {
+            BottomNav(
+                selected = if (screen == Screen.SETTINGS) 3 else tab,
+                onPick = { index ->
+                    if (index == 3) {
+                        go(Screen.SETTINGS)
+                    } else {
+                        tab = index
+                        go(Screen.MAIN)
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Box(modifier = Modifier.padding(padding)) {
+        when (screen) {
+            Screen.MAIN -> MainScreen(
+                state = state,
+                vm = vm,
+                onOpenPremiums = { go(Screen.PREMIUMS) },
+                onOpenMonth = { go(Screen.MONTH) },
+                onOpenSettings = { go(Screen.SETTINGS) },
+                onOpenDay = { date ->
+                    dayIso = date.toString()
+                    dayFromMonth = false
+                    go(Screen.DAY)
+                },
+            )
+            Screen.SETTINGS -> SettingsScreen(state = state, vm = vm, onBack = { go(Screen.MAIN) })
+            Screen.PREMIUMS -> {
+                val selected = state.selected
+                if (selected != null) {
+                    PremiumScreen(employee = selected, onBack = { go(Screen.MAIN) })
+                } else {
+                    MainScreen(
+                        state = state,
+                        vm = vm,
+                        onOpenPremiums = {},
+                        onOpenMonth = {},
+                        onOpenSettings = { go(Screen.SETTINGS) },
+                        onOpenDay = {},
+                    )
+                }
+            }
+            Screen.DAY -> {
+                val date = dayIso?.let { LocalDate.parse(it) }
+                if (date != null && state.selected != null) {
+                    DayScreen(
+                        date = date,
+                        amount = state.earnings.find { it.date == date }?.amount,
+                        note = state.earnings.find { it.date == date }?.note,
+                        premiums = vm.dayPremiums(date),
+                        onBack = { go(if (dayFromMonth) Screen.MONTH else Screen.MAIN) },
+                    )
+                } else {
+                    go(Screen.MAIN)
+                }
+            }
+            Screen.MONTH -> {
+                val selected = state.selected
+                if (selected != null) {
+                    MonthScreen(
+                        employee = selected,
+                        earnings = state.earnings,
+                        onBack = { go(Screen.MAIN) },
+                        onOpenDay = { date ->
+                            dayIso = date.toString()
+                            dayFromMonth = true
+                            go(Screen.DAY)
+                        },
+                    )
+                } else {
+                    go(Screen.MAIN)
+                }
             }
         }
-        Screen.DAY -> {
-            val date = dayIso?.let { LocalDate.parse(it) }
-            if (date != null && state.selected != null) {
-                DayScreen(
-                    date = date,
-                    amount = state.earnings.find { it.date == date }?.amount,
-                    note = state.earnings.find { it.date == date }?.note,
-                    premiums = vm.dayPremiums(date),
-                    onBack = { go(if (dayFromMonth) Screen.MONTH else Screen.MAIN) },
-                )
-            } else {
-                go(Screen.MAIN)
-            }
-        }
-        Screen.MONTH -> {
-            val selected = state.selected
-            if (selected != null) {
-                MonthScreen(
-                    employee = selected,
-                    earnings = state.earnings,
-                    onBack = { go(Screen.MAIN) },
-                    onOpenDay = { date ->
-                        dayIso = date.toString()
-                        dayFromMonth = true
-                        go(Screen.DAY)
-                    },
-                )
-            } else {
-                go(Screen.MAIN)
-            }
         }
     }
 }
@@ -354,12 +374,12 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
 private fun MainScreen(
     state: UiState,
     vm: MainViewModel,
+    tab: Int,
     onOpenPremiums: () -> Unit,
     onOpenMonth: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
 ) {
-    var tab by rememberSaveable { mutableStateOf(0) }
     // График грузится при выборе сотрудника; при смене ссылки — из saveScheduleLink.
     LaunchedEffect(state.selected?.name) { vm.loadSchedule() }
     // Имя сотрудника, которого сменили кнопкой в шапке: «Назад» вернёт его.
@@ -369,15 +389,7 @@ private fun MainScreen(
         previous = null
         state.employees.firstOrNull { it.name == name }?.let(vm::select)
     }
-    Scaffold(
-        bottomBar = {
-            BottomNav(
-                selected = tab,
-                // Четвёртая кнопка — настройки, экран открывается отдельно.
-                onPick = { index -> if (index == 3) onOpenSettings() else tab = index },
-            )
-        },
-    ) { padding ->
+    Scaffold { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
