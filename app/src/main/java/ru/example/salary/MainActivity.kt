@@ -66,6 +66,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.painter.Painter
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -1072,7 +1075,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
             .fillMaxWidth()
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
-            .paint(painterResource(R.drawable.block_graph_bg), contentScale = ContentScale.Crop)
+            .paint(animatedBlockPainter(), contentScale = ContentScale.Crop)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -1260,7 +1263,7 @@ private fun ColumnScope.EmployeeDetails(
                         .clip(RoundedCornerShape(24.dp))
                         // Фон блока из референса: волна оранжевого цвета, без текста.
                         .paint(
-                            painterResource(R.drawable.bg_block_wave),
+                            animatedBlockPainter(),
                             contentScale = ContentScale.Crop,
                         )
                         .clickable { onOpenMonth() }
@@ -1333,11 +1336,7 @@ private fun ColumnScope.EmployeeDetails(
                     .height(52.dp)
                     .shadow(3.dp, shape, clip = false)
                     .clip(shape)
-                    .background(
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(Color(0xFFFFF1E6), Color.White),
-                        ),
-                    )
+                    .paint(animatedBlockPainter(), contentScale = ContentScale.Crop)
                     .clickable { onOpenPremiums() }
                     .padding(horizontal = 18.dp),
             ) {
@@ -1387,7 +1386,6 @@ private fun ColumnScope.EmployeeDetails(
             ) {
                 AssetBlockCard(
                     modifier = Modifier.weight(1f),
-                    background = R.drawable.block_hours_bg,
                     icon = IconClock,
                     decor = R.drawable.block_hours_calendar,
                     title = "Часы: график",
@@ -1395,7 +1393,6 @@ private fun ColumnScope.EmployeeDetails(
                 )
                 AssetBlockCard(
                     modifier = Modifier.weight(1f),
-                    background = R.drawable.block_salary_bg,
                     icon = IconCoins,
                     decor = R.drawable.block_salary_coins,
                     title = "Оклад",
@@ -1721,11 +1718,31 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
 }
 
 /** Иллюстрация «карта и монеты» из архива; текст поверх рисуем отдельно. */
+/** Кадры анимации фона блоков (12 кадров, смена каждые 140 мс). */
+private val BLOCK_FRAMES = intArrayOf(
+    R.drawable.anim_block_01, R.drawable.anim_block_02, R.drawable.anim_block_03,
+    R.drawable.anim_block_04, R.drawable.anim_block_05, R.drawable.anim_block_06,
+    R.drawable.anim_block_07, R.drawable.anim_block_08, R.drawable.anim_block_09,
+    R.drawable.anim_block_10, R.drawable.anim_block_11, R.drawable.anim_block_12,
+)
+
+/** Текущий кадр фона блока: блок сам крутит кадры, фон приложения не меняется. */
+@Composable
+private fun animatedBlockPainter(): Painter {
+    var frame by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(140)
+            frame = (frame + 1) % BLOCK_FRAMES.size
+        }
+    }
+    return painterResource(BLOCK_FRAMES[frame])
+}
+
 /** Блок с фоном-волной и иконкой из набора ассетов «Часы» / «Оклад». Текст — настоящий, не картинка. */
 @Composable
 private fun AssetBlockCard(
     modifier: Modifier,
-    background: Int,
     icon: ImageVector,
     decor: Int,
     title: String,
@@ -1737,7 +1754,7 @@ private fun AssetBlockCard(
             .fillMaxHeight()
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
-            .paint(painterResource(background), contentScale = ContentScale.Crop)
+            .paint(animatedBlockPainter(), contentScale = ContentScale.Crop)
             .padding(12.dp),
     ) {
         Column(
