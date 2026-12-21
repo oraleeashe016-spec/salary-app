@@ -52,6 +52,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -519,7 +520,7 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
 }
 
 /** Одно уведомление: напоминание о смене или выходном, либо заработок за вчера. */
-private data class Notice(val key: String, val title: String, val text: String)
+private data class Notice(val key: String, val group: String, val title: String, val text: String)
 
 private fun buildNotices(state: UiState): List<Notice> {
     val today = LocalDate.now(ZoneId.systemDefault())
@@ -531,7 +532,7 @@ private fun buildNotices(state: UiState): List<Notice> {
             d.code == "ОТ" -> "$label отпуск"
             else -> return null
         }
-        return Notice("shift-$day", title, d.note)
+        return Notice("shift-$day", label.uppercase(), title, d.note)
     }
     val yesterday = today.minusDays(1)
     val earned = state.earnings.find { it.date == yesterday }?.amount
@@ -540,45 +541,136 @@ private fun buildNotices(state: UiState): List<Notice> {
         shiftNotice(today.plusDays(1), "Завтра"),
         Notice(
             key = "earn-$yesterday",
+            group = "ВЧЕРА",
             title = "Заработок за вчера",
             text = earned?.rub() ?: "Данных за вчера пока нет",
         ),
     )
 }
 
-/** Содержимое окна уведомлений: занимает половину экрана, внизу кнопка «Прочитать все». */
+/** Содержимое окна уведомлений: капсула с закрытием, пилюля счётчика, лента и кнопка «Прочитать все». */
 @Composable
-private fun NotificationsContent(notices: List<Notice>, readKeys: List<String>, onReadAll: () -> Unit) {
+private fun NotificationsContent(
+    notices: List<Notice>,
+    readKeys: List<String>,
+    onReadAll: () -> Unit,
+    onClose: () -> Unit,
+) {
     val halfHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
+    val unread = notices.count { it.key !in readKeys }
+    val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
+    val end = MaterialTheme.colorScheme.primary
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .height(halfHeight)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Уведомления", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
+                    RoundedCornerShape(50),
+                )
+                .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Уведомления",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(Color.White, CircleShape)
+                    .clickable(onClick = onClose),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = "Закрыть",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+        Text(
+            "Непрочитано: $unread",
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (notices.isEmpty()) {
-                Text("Пока нет уведомлений.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Пока нет уведомлений.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            notices.forEach { notice ->
-                val unread = notice.key !in readKeys
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (unread) Color(0xFFFFF1E6) else Color(0xFFF2F2F5))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(notice.title, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                    Text(notice.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            notices.forEachIndexed { index, notice ->
+                val isUnread = notice.key !in readKeys
+                Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                    Column(
+                        modifier = Modifier
+                            .width(16.dp)
+                            .fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 6.dp)
+                                .size(12.dp)
+                                .background(
+                                    if (isUnread) MaterialTheme.colorScheme.primary else Color(0xFFC7CBD1),
+                                    CircleShape,
+                                ),
+                        )
+                        if (index < notices.lastIndex) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 4.dp)
+                                    .width(2.dp)
+                                    .weight(1f)
+                                    .background(Color(0xFFE5E7EB)),
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            notice.group,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            color = Color(0xFF9CA3AF),
+                        )
+                        Text(
+                            notice.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        )
+                        Text(
+                            notice.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -648,6 +740,7 @@ private fun NotificationsOverlay(
                         notices = notices,
                         readKeys = readKeys,
                         onReadAll = onReadAll,
+                        onClose = { close() },
                     )
                 }
             }
