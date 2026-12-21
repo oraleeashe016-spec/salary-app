@@ -1076,12 +1076,33 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(
+                IconCalendar,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(40.dp),
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text("График", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 Text("Смены и расписание", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(monthTitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(monthTitle, style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Icon(
+                    IconChevron,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
 
         if (schedule.isEmpty()) {
@@ -1095,19 +1116,37 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
-                "Смен" to shifts.toString(),
-                "Часов по графику" to "%.0f".format(hours),
-                "Выходных" to offDays.toString(),
-            ).forEach { (label, value) ->
-                Column(
+                Triple("Смен", shifts.toString(), IconCalendar),
+                Triple("Часов", "%.0f".format(hours), IconClock),
+                Triple("Выходных", offDays.toString(), null),
+            ).forEach { (label, value, icon) ->
+                Row(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.75f))
+                        .background(Color.White.copy(alpha = 0.8f))
                         .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    if (icon != null) {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(R.drawable.block_graph_sun),
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                    Column {
+                        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -1141,7 +1180,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                             .height(34.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(
-                                if (isShift) MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                                if (isShift) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                 else Color(0xFFE8E8EC)
                             ),
                         contentAlignment = Alignment.Center,
@@ -1154,7 +1193,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                             },
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            color = if (isShift) Color.White else Color(0xFF6B6B73),
+                            color = if (isShift) MaterialTheme.colorScheme.primary else Color(0xFF6B6B73),
                         )
                     }
                 }
