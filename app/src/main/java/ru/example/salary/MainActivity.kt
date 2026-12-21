@@ -631,33 +631,9 @@ private fun NotificationsContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            notices.forEachIndexed { index, notice ->
+            notices.asReversed().forEachIndexed { index, notice ->
                 val isUnread = notice.key !in readKeys
                 Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 12.dp, bottom = 16.dp),
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            notice.group,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                            color = Color(0xFF9CA3AF),
-                        )
-                        Text(
-                            notice.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        )
-                        Text(
-                            notice.text,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                     Column(
                         modifier = Modifier
                             .width(16.dp)
@@ -682,6 +658,29 @@ private fun NotificationsContent(
                                     .background(Color(0xFFE5E7EB)),
                             )
                         }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            notice.group,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            color = Color(0xFF9CA3AF),
+                        )
+                        Text(
+                            notice.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        )
+                        Text(
+                            notice.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -964,7 +963,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SettingsHeader(onBack = onBack)
-            SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату") {
+            SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату", icon = R.drawable.ic_set_table) {
                 OutlinedTextField(
                     value = draftLink,
                     onValueChange = { draftLink = it },
@@ -981,7 +980,33 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 }
             }
 
-            SettingsGroup(title = "График", hint = "Откуда брать смены и часы по дням") {
+            SettingsGroup(title = "Обновление", hint = "Загрузка данных таблицы", icon = R.drawable.ic_set_sync) {
+                SwitchRow(
+                    label = "Показывать сохранённые данные без сети",
+                    checked = state.offlineMode,
+                    onChange = vm::setOfflineMode,
+                )
+                SwitchRow(
+                    label = "Обновлять в фоне",
+                    checked = state.autoUpdate,
+                    onChange = vm::setAutoUpdate,
+                )
+                if (state.autoUpdate) {
+                    Text("Как часто обновлять, часов", style = MaterialTheme.typography.labelLarge)
+                    SegmentedRow(
+                        options = INTERVALS.map { "$it" },
+                        selected = INTERVALS.indexOf(state.intervalHours),
+                        onPick = { index -> vm.setInterval(INTERVALS[index]) },
+                    )
+                    Text(
+                        "Система может немного сдвигать обновления, чтобы экономить батарею.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            SettingsGroup(title = "График", hint = "Откуда брать смены и часы по дням", icon = R.drawable.ic_set_schedule) {
                 OutlinedTextField(
                     value = draftSchedule,
                     onValueChange = { draftSchedule = it },
@@ -1013,7 +1038,25 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 )
             }
 
-            SettingsGroup(title = "Оформление", hint = "Тема и цвета. Сохраняются на телефоне") {
+            SettingsGroup(title = "Уведомления", icon = R.drawable.ic_set_bell) {
+                SwitchRow(
+                    label = "Сообщать о новых данных",
+                    checked = state.notifyNewData,
+                    onChange = { enabled ->
+                        val needsPermission = enabled &&
+                            Build.VERSION.SDK_INT >= 33 &&
+                            ContextCompat.checkSelfPermission(
+                                context, Manifest.permission.POST_NOTIFICATIONS
+                            ) != PackageManager.PERMISSION_GRANTED
+                        if (needsPermission) {
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            vm.setNotifyNewData(enabled)
+                        }
+                    },
+                )
+            }
+            SettingsGroup(title = "Оформление", hint = "Тема и цвета. Сохраняются на телефоне", icon = R.drawable.ic_set_appearance) {
                 Text("Тема", style = MaterialTheme.typography.labelLarge)
                 SegmentedRow(
                     options = listOf("Системная", "Светлая", "Тёмная"),
@@ -1032,50 +1075,6 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 }
             }
 
-            SettingsGroup(title = "Обновление", hint = "Загрузка данных таблицы") {
-                SwitchRow(
-                    label = "Показывать сохранённые данные без сети",
-                    checked = state.offlineMode,
-                    onChange = vm::setOfflineMode,
-                )
-                SwitchRow(
-                    label = "Обновлять в фоне",
-                    checked = state.autoUpdate,
-                    onChange = vm::setAutoUpdate,
-                )
-                if (state.autoUpdate) {
-                    Text("Как часто обновлять, часов", style = MaterialTheme.typography.labelLarge)
-                    SegmentedRow(
-                        options = INTERVALS.map { "$it" },
-                        selected = INTERVALS.indexOf(state.intervalHours),
-                        onPick = { index -> vm.setInterval(INTERVALS[index]) },
-                    )
-                    Text(
-                        "Система может немного сдвигать обновления, чтобы экономить батарею.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            SettingsGroup(title = "Уведомления") {
-                SwitchRow(
-                    label = "Сообщать о новых данных",
-                    checked = state.notifyNewData,
-                    onChange = { enabled ->
-                        val needsPermission = enabled &&
-                            Build.VERSION.SDK_INT >= 33 &&
-                            ContextCompat.checkSelfPermission(
-                                context, Manifest.permission.POST_NOTIFICATIONS
-                            ) != PackageManager.PERMISSION_GRANTED
-                        if (needsPermission) {
-                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            vm.setNotifyNewData(enabled)
-                        }
-                    },
-                )
-            }
         }
     }
 }
@@ -1085,21 +1084,45 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
 private fun SettingsGroup(
     title: String,
     hint: String? = null,
+    icon: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(modifier = Modifier.padding(horizontal = 4.dp)) {
-            Text(
-                title.uppercase(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            hint?.let {
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            icon?.let {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            RoundedCornerShape(12.dp),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(it),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Column {
                 Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
+                    title.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                hint?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         DesignCard(verticalSpacing = 12.dp, padding = 16.dp, content = content)
