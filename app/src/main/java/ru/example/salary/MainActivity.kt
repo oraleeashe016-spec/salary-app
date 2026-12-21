@@ -988,23 +988,6 @@ private fun MonthScreen(
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                         )
                     }
-                    if (earnings.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .shadow(3.dp, CircleShape, clip = false)
-                                .background(MaterialTheme.colorScheme.surface, CircleShape)
-                                .clickable { onOpenDay(earnings.first().date) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                IconCalendar,
-                                contentDescription = "Последний день",
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
                 }
             }
 
@@ -1137,7 +1120,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
             .fillMaxWidth()
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
-            .paint(painterResource(R.drawable.block_graph_bg), contentScale = ContentScale.Crop)
+            .background(Color.White)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -1395,11 +1378,7 @@ private fun ColumnScope.EmployeeDetails(
                     .height(52.dp)
                     .shadow(3.dp, shape, clip = false)
                     .clip(shape)
-                    .background(
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(Color(0xFFFFF1E6), Color.White),
-                        ),
-                    )
+                    .background(Color.White)
                     .clickable { onOpenPremiums() }
                     .padding(horizontal = 18.dp),
             ) {
@@ -1449,7 +1428,6 @@ private fun ColumnScope.EmployeeDetails(
             ) {
                 AssetBlockCard(
                     modifier = Modifier.weight(1f),
-                    background = R.drawable.block_hours_bg,
                     icon = IconClock,
                     decor = R.drawable.block_hours_calendar,
                     title = "Часы: график",
@@ -1457,7 +1435,6 @@ private fun ColumnScope.EmployeeDetails(
                 )
                 AssetBlockCard(
                     modifier = Modifier.weight(1f),
-                    background = R.drawable.block_salary_bg,
                     icon = IconCoins,
                     decor = R.drawable.block_salary_coins,
                     title = "Оклад",
@@ -1787,7 +1764,6 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
 @Composable
 private fun AssetBlockCard(
     modifier: Modifier,
-    background: Int,
     icon: ImageVector,
     decor: Int,
     title: String,
@@ -1799,7 +1775,7 @@ private fun AssetBlockCard(
             .fillMaxHeight()
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
-            .paint(painterResource(background), contentScale = ContentScale.Crop)
+            .background(Color.White)
             .padding(12.dp),
     ) {
         Column(
