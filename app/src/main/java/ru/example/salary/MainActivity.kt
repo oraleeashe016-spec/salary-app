@@ -890,44 +890,26 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-/** Шапка в стиле главной: оранжевая капсула с логотипом и белой кнопкой «Назад». */
+/** Шапка раздела настроек в стиле шапки «С начала месяца». */
 @Composable
 private fun SettingsHeader(title: String, onBack: () -> Unit) {
-    val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
-    val end = MaterialTheme.colorScheme.primary
+    // Капсула как у шапки «С начала месяца»: белая кнопка «Назад» слева, заголовок справа.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp)
             .background(
-                androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
+                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    listOf(
+                        lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f),
+                        MaterialTheme.colorScheme.primary,
+                    ),
+                ),
                 RoundedCornerShape(50),
             )
-            .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "DNS",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                color = Color.White,
-            )
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .size(1.dp, 16.dp)
-                    .background(Color.White.copy(alpha = 0.6f)),
-            )
-            Text(
-                title,
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-        }
         Box(
             modifier = Modifier
                 .size(44.dp)
@@ -942,6 +924,14 @@ private fun SettingsHeader(title: String, onBack: () -> Unit) {
                 modifier = Modifier.size(22.dp),
             )
         }
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            color = Color.White,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
