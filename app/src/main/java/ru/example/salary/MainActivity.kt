@@ -558,6 +558,23 @@ private fun buildNotices(state: UiState): List<Notice> {
     )
 }
 
+/** Объём шапок: верхний блик и затенённая нижняя кромка поверх градиента. */
+private fun headerSheen(): androidx.compose.ui.graphics.Brush =
+    androidx.compose.ui.graphics.Brush.verticalGradient(
+        colorStops = arrayOf(
+            0f to Color.White.copy(alpha = 0.30f),
+            0.45f to Color.Transparent,
+            1f to Color.Black.copy(alpha = 0.14f),
+        ),
+    )
+
+/** Лёгкая тень текста шапок, чтобы надписи выглядели объёмнее. */
+private val HeaderTextShadow = androidx.compose.ui.graphics.Shadow(
+    color = Color(0x59000000),
+    offset = Offset(0f, 2f),
+    blurRadius = 6f,
+)
+
 /** Содержимое окна уведомлений: капсула с закрытием, пилюля счётчика, лента и кнопка «Прочитать все». */
 @Composable
 private fun NotificationsContent(
@@ -590,13 +607,14 @@ private fun NotificationsContent(
                     androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
                     RoundedCornerShape(24.dp),
                 )
+                .background(headerSheen(), RoundedCornerShape(24.dp))
                 .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 "Уведомления",
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
                 color = Color.White,
             )
             Box(
@@ -850,6 +868,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
                     cornerRadius = radius,
                 )
+                drawRoundRect(brush = headerSheen(), cornerRadius = radius)
                 val p = sweep.value
                 if (p < 1f) {
                     val c = size.width * (-0.4f + 1.8f * p)
@@ -898,7 +917,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     val patronymic = nameParts.drop(2).joinToString(" ")
                     Text(
                         firstLine,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall.copy(shadow = HeaderTextShadow),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                         color = Color.White,
                         maxLines = 1,
@@ -907,7 +926,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     if (patronymic.isNotEmpty()) {
                         Text(
                             patronymic,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleSmall.copy(shadow = HeaderTextShadow),
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                             color = Color.White,
                             maxLines = 1,
@@ -929,7 +948,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             ) {
                 Text(
                     "DNS",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
                     color = Color.White,
                 )
@@ -939,7 +958,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                         .size(1.dp, 16.dp)
                         .background(Color.White.copy(alpha = 0.6f)),
                 )
-                Text("Зарплата", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Text("Зарплата", style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow), color = Color.White)
             }
             Box(modifier = Modifier.weight(1f))
         }
@@ -1016,6 +1035,7 @@ private fun PageHeader(title: String, onBack: () -> Unit) {
                 ),
                 RoundedCornerShape(24.dp),
             )
+            .background(headerSheen(), RoundedCornerShape(24.dp))
             .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1037,7 +1057,7 @@ private fun PageHeader(title: String, onBack: () -> Unit) {
         }
         Text(
             title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
             color = Color.White,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -1575,6 +1595,7 @@ private fun MonthScreen(
                     ),
                     RoundedCornerShape(24.dp),
                 )
+                .background(headerSheen(), RoundedCornerShape(24.dp))
                 .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1596,7 +1617,7 @@ private fun MonthScreen(
             }
             Text(
                 "С начала месяца · ${employee.name}",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
                 color = Color.White,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -1751,10 +1772,10 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(3.dp, shape, clip = false)
+            .shadow(10.dp, shape, clip = false, ambientColor = Color(0x33FF7900), spotColor = Color(0x55FF7900))
             .clip(shape)
             .background(Color.White)
-            .padding(10.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1803,6 +1824,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                 Row(
                     modifier = Modifier
                         .weight(1f)
+                        .shadow(6.dp, RoundedCornerShape(16.dp), ambientColor = Color(0x66FF7900), spotColor = Color(0x88FF7900))
                         .clip(RoundedCornerShape(16.dp))
                         .background(
                             androidx.compose.ui.graphics.Brush.linearGradient(
@@ -1876,6 +1898,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(24.dp)
+                            .shadow(3.dp, RoundedCornerShape(8.dp), ambientColor = Color(0x44000000), spotColor = Color(0x55000000))
                             .clip(RoundedCornerShape(8.dp))
                             .background(
                                 if (isShift) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
@@ -1974,7 +1997,7 @@ private fun ColumnScope.EmployeeDetails(
                     .clip(shape)
                     .background(Color.White)
                     .clickable { onOpenPremiums() }
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = 16.dp),
             ) {
                 // Бледный силуэт подарка справа; requiredSize не влияет на высоту баннера.
                 Icon(
@@ -2401,7 +2424,7 @@ private fun AssetBlockCard(
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
             .background(Color.White)
-            .padding(12.dp),
+            .padding(16.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
