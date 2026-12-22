@@ -2150,7 +2150,8 @@ private val IconPerson: ImageVector by lazy {
     strokeIcon("profile", "M42 39a22 22 0 1 0 44 0a22 22 0 1 0 -44 0 M22 112C25 84 42 72 64 72S103 84 106 112Z")
 }
 private val IconPersonAdd: ImageVector by lazy {
-    strokeIcon("employee", "M31 38a19 19 0 1 0 38 0a19 19 0 1 0 -38 0 M14 108C17 83 31 70 50 70S83 83 86 108Z M81 52a13 13 0 1 0 26 0a13 13 0 1 0 -26 0 M86 78C103 78 112 89 114 106")
+    // Смена сотрудника: круговая стрелка по референсу, внутри контур человека; толщина и размер как у колокольчика.
+    strokeIcon("switch_user", "M110 64A46 46 0 1 1 90 26 M98 24H74M98 24V48 M50 52a14 13 0 1 0 28 0a14 13 0 1 0 -28 0 M42 92C44 80 53 74 64 74S84 80 86 92Z")
 }
 private val IconChart: ImageVector by lazy {
     strokeIcon("chart", "M18 108V78H38V108ZM53 108V54H73V108ZM88 108V22H108V108Z")
