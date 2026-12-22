@@ -576,6 +576,12 @@ private fun NotificationsContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .shadow(
+                    elevation = 14.dp,
+                    shape = RoundedCornerShape(50),
+                    ambientColor = Color(0x66FF7900),
+                    spotColor = Color(0x80FF7900),
+                )
                 .background(
                     androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
                     RoundedCornerShape(50),
@@ -592,6 +598,7 @@ private fun NotificationsContent(
             Box(
                 modifier = Modifier
                     .size(44.dp)
+                    .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
                     .background(Color.White, CircleShape)
                     .clickable(onClick = onClose),
                 contentAlignment = Alignment.Center,
@@ -801,6 +808,12 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
+            .shadow(
+                    elevation = 14.dp,
+                    shape = RoundedCornerShape(50),
+                    ambientColor = Color(0x66FF7900),
+                    spotColor = Color(0x80FF7900),
+                )
             .drawBehind {
                 val radius = CornerRadius(size.height / 2f)
                 drawRoundRect(
@@ -846,6 +859,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(44.dp)
+                .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
                 .background(Color.White, CircleShape)
                 .onGloballyPositioned { bellOrigin = it.boundsInWindow().center }
                 .clickable { showNotifications = true },
@@ -870,6 +884,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(44.dp)
+                .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
                 .background(Color.White, CircleShape)
                 .clickable { onChangeEmployee() },
             contentAlignment = Alignment.Center,
@@ -892,6 +907,12 @@ private fun SettingsHeader(title: String, onBack: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .shadow(
+                    elevation = 14.dp,
+                    shape = RoundedCornerShape(50),
+                    ambientColor = Color(0x66FF7900),
+                    spotColor = Color(0x80FF7900),
+                )
             .background(
                 androidx.compose.ui.graphics.Brush.horizontalGradient(
                     listOf(
@@ -908,6 +929,7 @@ private fun SettingsHeader(title: String, onBack: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(44.dp)
+                .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
                 .background(Color.White, CircleShape)
                 .clickable(onClick = onBack),
             contentAlignment = Alignment.Center,
@@ -1442,6 +1464,12 @@ private fun MonthScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .shadow(
+                        elevation = 14.dp,
+                        shape = RoundedCornerShape(50),
+                        ambientColor = Color(0x66FF7900),
+                        spotColor = Color(0x80FF7900),
+                    )
                 .background(
                     androidx.compose.ui.graphics.Brush.horizontalGradient(
                         listOf(
@@ -1458,6 +1486,7 @@ private fun MonthScreen(
             Box(
                 modifier = Modifier
                     .size(44.dp)
+                    .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
                     .background(Color.White, CircleShape)
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center,
