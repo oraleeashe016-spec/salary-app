@@ -2438,71 +2438,134 @@ private fun PaymentsTab(employee: Employee, schedule: List<ScheduleDay>) {
 private fun NotesSection(store: NotesStore) {
     var notes by remember { mutableStateOf(store.load()) }
     var draft by rememberSaveable { mutableStateOf("") }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    // Область заметок занимает оставшийся экран, кнопка «+» висит в правом нижнем углу.
+    val areaHeight = (LocalConfiguration.current.screenHeightDp - 300).coerceAtLeast(240).dp
 
-    DesignCard(padding = 16.dp, verticalSpacing = 12.dp) {
-        OutlinedTextField(
-            value = draft,
-            onValueChange = { draft = it },
-            label = { Text("Новая заметка") },
+    Box(modifier = Modifier.fillMaxWidth().height(areaHeight)) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 96.dp),
-            minLines = 3,
-        )
-        Button(
-            onClick = {
-                val text = draft.trim()
-                if (text.isNotEmpty()) {
-                    val now = System.currentTimeMillis()
-                    val updated = listOf(Note(now, text, now)) + notes
-                    notes = updated
-                    store.save(updated)
-                    draft = ""
-                }
-            },
-            enabled = draft.isNotBlank(),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 72.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Сохранить", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-        }
-    }
-
-    if (notes.isEmpty()) {
-        Text(
-            "Заметок пока нет.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    notes.forEach { note ->
-        DesignCard(padding = 14.dp, verticalSpacing = 8.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale("ru"))
-                        .format(java.util.Date(note.time)),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    "Удалить",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.clickable {
-                        notes = notes.filter { it.id != note.id }
-                        store.save(notes)
-                    },
-                )
+            // Блок написания заметки открывается по кнопке «+».
+            if (editing) {
+                DesignCard(padding = 16.dp, verticalSpacing = 12.dp) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        label = { Text("Новая заметка") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 96.dp),
+                        minLines = 3,
+                    )
+                    Button(
+                        onClick = {
+                            val text = draft.trim()
+                            if (text.isNotEmpty()) {
+                                val now = System.currentTimeMillis()
+                                val updated = listOf(Note(now, text, now)) + notes
+                                notes = updated
+                                store.save(updated)
+                                draft = ""
+                                editing = false
+                            }
+                        },
+                        enabled = draft.isNotBlank(),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                    ) {
+                        Text("Сохранить", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                }
             }
-            Text(note.text, style = MaterialTheme.typography.bodyMedium)
+            notes.forEach { note ->
+                DesignCard(padding = 14.dp, verticalSpacing = 8.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale("ru"))
+                                .format(java.util.Date(note.time)),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            "Удалить",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.clickable {
+                                notes = notes.filter { it.id != note.id }
+                                store.save(notes)
+                            },
+                        )
+                    }
+                    Text(note.text, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+
+        // Пустой список: серый текст по центру области.
+        if (notes.isEmpty() && !editing) {
+            Text(
+                "Нет заметок",
+                modifier = Modifier.align(Alignment.Center),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        // Оранжевая круглая кнопка «+» в правом нижнем углу.
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(56.dp)
+                .shadow(6.dp, CircleShape, ambientColor = Color(0x44FF7900), spotColor = Color(0x66FF7900))
+                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                .clickable { editing = !editing },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (editing) IconClose else IconPlus,
+                contentDescription = if (editing) "Закрыть" else "Новая заметка",
+                tint = Color.White,
+                modifier = Modifier.size(28.dp),
+            )
         }
     }
+}
+
+private val IconPlus: ImageVector by lazy {
+    ImageVector.Builder("IconPlus", 24.dp, 24.dp, 24f, 24f).apply {
+        path(
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 2.6f,
+            strokeLineCap = StrokeCap.Round,
+        ) {
+            moveTo(12f, 5f); lineTo(12f, 19f)
+            moveTo(5f, 12f); lineTo(19f, 12f)
+        }
+    }.build()
+}
+
+private val IconClose: ImageVector by lazy {
+    ImageVector.Builder("IconClose", 24.dp, 24.dp, 24f, 24f).apply {
+        path(
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 2.6f,
+            strokeLineCap = StrokeCap.Round,
+        ) {
+            moveTo(6f, 6f); lineTo(18f, 18f)
+            moveTo(18f, 6f); lineTo(6f, 18f)
+        }
+    }.build()
 }
 
 private data class Achievement(val title: String, val description: String, val unlocked: Boolean)
