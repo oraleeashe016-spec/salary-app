@@ -1030,15 +1030,11 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                 modifier = Modifier.size(22.dp),
             )
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            horizontalAlignment = if (subtitle != null) Alignment.CenterHorizontally else Alignment.Start,
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
                 color = Color.White,
-                textAlign = if (subtitle != null) TextAlign.Center else TextAlign.Start,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
@@ -1051,7 +1047,6 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                         shadow = HeaderTextShadow,
                     ),
                     color = Color.White.copy(alpha = 0.92f),
-                    textAlign = TextAlign.Center,
                     maxLines = 3,
                 )
             }
@@ -2374,16 +2369,29 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
             }
         }
         2 -> {
-            val premiumSum = employee.premiums
-                .filter { !it.name.startsWith("Фикс") }
-                .sumOf { it.amount }
-            DesignCard(padding = 20.dp, verticalSpacing = 10.dp) {
-                IconTile(IconCoins, MaterialTheme.colorScheme.primary)
-                Text("Выплаты за месяц", style = MaterialTheme.typography.titleMedium)
-                InfoRow("Оклад", employee.baseSalary.rub())
-                InfoRow("Премии по категориям", premiumSum.rub())
-                InfoRow("С начала месяца", employee.currentPay.rub(), emphasized = true)
-                InfoRow("Прогноз на месяц", employee.forecastPay.rub(), emphasized = true)
+            // Две кнопки в одну строку под шапкой: Заметки и Достижения.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Button(
+                    onClick = {},
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                ) {
+                    Text("Заметки", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                }
+                Button(
+                    onClick = {},
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                ) {
+                    Text("Достижения", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                }
             }
         }
         else -> {
