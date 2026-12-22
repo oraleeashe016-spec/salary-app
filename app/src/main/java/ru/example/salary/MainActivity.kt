@@ -892,7 +892,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 /** Шапка в стиле главной: оранжевая капсула с логотипом и белой кнопкой «Назад». */
 @Composable
-private fun SettingsHeader(onBack: () -> Unit) {
+private fun SettingsHeader(title: String, onBack: () -> Unit) {
     val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
     val end = MaterialTheme.colorScheme.primary
     Row(
@@ -906,7 +906,7 @@ private fun SettingsHeader(onBack: () -> Unit) {
             .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "DNS",
                 style = MaterialTheme.typography.titleLarge,
@@ -919,9 +919,15 @@ private fun SettingsHeader(onBack: () -> Unit) {
                     .size(1.dp, 16.dp)
                     .background(Color.White.copy(alpha = 0.6f)),
             )
-            Text("Настройки", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
         }
-        Box(modifier = Modifier.weight(1f))
         Box(
             modifier = Modifier
                 .size(44.dp)
@@ -941,6 +947,7 @@ private fun SettingsHeader(onBack: () -> Unit) {
 
 @Composable
 private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit) {
+    var page by rememberSaveable { mutableStateOf("") }
     var draftLink by rememberSaveable { mutableStateOf(state.link) }
     var draftSchedule by rememberSaveable { mutableStateOf(state.scheduleLink) }
     val context = LocalContext.current
@@ -951,6 +958,12 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
         vm.setNotifyNewData(granted)
     }
 
+    // Из раздела — назад к списку настроек, из списка — на главную.
+    val openMenu: () -> Unit = { page = "" }
+    BackHandler(enabled = page.isNotEmpty(), onBack = openMenu)
+    val currentPage = SETTINGS_PAGES.firstOrNull { it.key == page }
+    val back: () -> Unit = if (currentPage == null) onBack else openMenu
+
     Scaffold { padding ->
         Column(
             modifier = Modifier
@@ -958,124 +971,222 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                // Свайп вправо — назад на главную.
-                .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
+                // Свайп вправо — назад.
+                .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = back),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SettingsHeader(onBack = onBack)
-            SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату", icon = R.drawable.ic_set_table) {
-                OutlinedTextField(
-                    value = draftLink,
-                    onValueChange = { draftLink = it },
-                    label = { Text("Ссылка на Google-таблицу") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(
-                    onClick = { vm.saveLinkAndRefresh(draftLink) },
-                    enabled = draftLink.isNotBlank() && !state.loading,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(if (state.loading) "Обновляем…" else "Сохранить и обновить")
-                }
-            }
+            SettingsHeader(title = currentPage?.title ?: "Настройки", onBack = back)
+            when (page) {
+                "sources" -> {
+                    SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату", icon = R.drawable.ic_set_table) {
+                        OutlinedTextField(
+                            value = draftLink,
+                            onValueChange = { draftLink = it },
+                            label = { Text("Ссылка на Google-таблицу") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Button(
+                            onClick = { vm.saveLinkAndRefresh(draftLink) },
+                            enabled = draftLink.isNotBlank() && !state.loading,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(if (state.loading) "Обновляем…" else "Сохранить и обновить")
+                        }
+                    }
 
-            SettingsGroup(title = "Обновление", hint = "Загрузка данных таблицы", icon = R.drawable.ic_set_sync) {
-                SwitchRow(
-                    label = "Показывать сохранённые данные без сети",
-                    checked = state.offlineMode,
-                    onChange = vm::setOfflineMode,
-                )
-                SwitchRow(
-                    label = "Обновлять в фоне",
-                    checked = state.autoUpdate,
-                    onChange = vm::setAutoUpdate,
-                )
-                if (state.autoUpdate) {
-                    Text("Как часто обновлять, часов", style = MaterialTheme.typography.labelLarge)
-                    SegmentedRow(
-                        options = INTERVALS.map { "$it" },
-                        selected = INTERVALS.indexOf(state.intervalHours),
-                        onPick = { index -> vm.setInterval(INTERVALS[index]) },
+                    SettingsGroup(title = "График", hint = "Откуда брать смены и часы по дням", icon = R.drawable.ic_set_schedule) {
+                        OutlinedTextField(
+                            value = draftSchedule,
+                            onValueChange = { draftSchedule = it },
+                            label = { Text("Ссылка на Google-таблицу графика") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Button(
+                            onClick = { vm.saveScheduleLink(draftSchedule) },
+                            enabled = draftSchedule.isNotBlank() && !state.scheduleLoading,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(if (state.scheduleLoading) "Обновляем…" else "Сохранить и обновить")
+                        }
+                        // Статус: видно, загрузился ли график после сохранения ссылки.
+                        state.scheduleError?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        Text(
+                            if (state.schedule.isEmpty()) "График пока не загружен"
+                            else "Загружено дней: ${state.schedule.size}" +
+                                (state.scheduleTime?.let { " · обновлено ${it.formatTime()}" } ?: ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                }
+                "appearance" -> {
+                    SettingsGroup(title = "Оформление", hint = "Тема и цвета. Сохраняются на телефоне", icon = R.drawable.ic_set_appearance) {
+                        Text("Тема", style = MaterialTheme.typography.labelLarge)
+                        SegmentedRow(
+                            options = listOf("Системная", "Светлая", "Тёмная"),
+                            selected = state.themeMode,
+                            onPick = vm::setThemeMode,
+                        )
+                        ColorRow(
+                            title = "Акцент",
+                            hint = "Кнопки, полоса прогресса, аватар",
+                            colors = ACCENT_CHOICES,
+                            selected = state.accentColor,
+                            onPick = vm::setAccentColor,
+                        )
+                        TextButton(onClick = vm::resetAppearance) {
+                            Text("Сбросить оформление")
+                        }
+                    }
+
+                }
+                "sync" -> {
+                    SettingsGroup(title = "Обновление", hint = "Загрузка данных таблицы", icon = R.drawable.ic_set_sync) {
+                        SwitchRow(
+                            label = "Показывать сохранённые данные без сети",
+                            checked = state.offlineMode,
+                            onChange = vm::setOfflineMode,
+                        )
+                        SwitchRow(
+                            label = "Обновлять в фоне",
+                            checked = state.autoUpdate,
+                            onChange = vm::setAutoUpdate,
+                        )
+                        if (state.autoUpdate) {
+                            Text("Как часто обновлять, часов", style = MaterialTheme.typography.labelLarge)
+                            SegmentedRow(
+                                options = INTERVALS.map { "$it" },
+                                selected = INTERVALS.indexOf(state.intervalHours),
+                                onPick = { index -> vm.setInterval(INTERVALS[index]) },
+                            )
+                            Text(
+                                "Система может немного сдвигать обновления, чтобы экономить батарею.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                }
+                "notifications" -> {
+                    SettingsGroup(title = "Уведомления", icon = R.drawable.ic_set_bell) {
+                        SwitchRow(
+                            label = "Сообщать о новых данных",
+                            checked = state.notifyNewData,
+                            onChange = { enabled ->
+                                val needsPermission = enabled &&
+                                    Build.VERSION.SDK_INT >= 33 &&
+                                    ContextCompat.checkSelfPermission(
+                                        context, Manifest.permission.POST_NOTIFICATIONS
+                                    ) != PackageManager.PERMISSION_GRANTED
+                                if (needsPermission) {
+                                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    vm.setNotifyNewData(enabled)
+                                }
+                            },
+                        )
+                    }
+                }
+                "tools" -> SettingsGroup(
+                    title = "Дополнительные инструменты",
+                    hint = "Здесь появятся новые инструменты",
+                    icon = R.drawable.ic_set_tools,
+                ) {
+                    Text(
+                        "Пока инструментов нет.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                "about" -> SettingsGroup(
+                    title = "О приложении",
+                    hint = "DNS Зарплата",
+                    icon = R.drawable.ic_set_about,
+                ) {
+                    Text(
+                        "Зарплата, график и премии сотрудника из Google-таблиц.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                else -> SettingsMenu(onOpen = { page = it })
+            }
+        }
+    }
+}
+
+/** Разделы настроек: ключ, заголовок, пояснение и иконка. */
+private data class SettingsPageItem(val key: String, val title: String, val hint: String, val icon: Int)
+
+private val SETTINGS_PAGES = listOf(
+    SettingsPageItem("sources", "Источники данных", "Таблицы зарплаты и графика", R.drawable.ic_set_table),
+    SettingsPageItem("appearance", "Оформление", "Тема и акцентный цвет", R.drawable.ic_set_appearance),
+    SettingsPageItem("sync", "Обновление и синхронизация", "Загрузка данных таблицы", R.drawable.ic_set_sync),
+    SettingsPageItem("notifications", "Уведомления", "Сообщать о новых данных", R.drawable.ic_set_bell),
+    SettingsPageItem("tools", "Дополнительные инструменты", "Пока пусто", R.drawable.ic_set_tools),
+    SettingsPageItem("about", "О приложении", "Версия и сведения", R.drawable.ic_set_about),
+)
+
+/** Список разделов настроек: каждая строка открывает свой экран. */
+@Composable
+private fun SettingsMenu(onOpen: (String) -> Unit) {
+    DesignCard(verticalSpacing = 0.dp, padding = 0.dp) {
+        SETTINGS_PAGES.forEach { item ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpen(item.key) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SettingsIconTile(icon = item.icon)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        item.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                     Text(
-                        "Система может немного сдвигать обновления, чтобы экономить батарею.",
+                        item.hint,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-
-            SettingsGroup(title = "График", hint = "Откуда брать смены и часы по дням", icon = R.drawable.ic_set_schedule) {
-                OutlinedTextField(
-                    value = draftSchedule,
-                    onValueChange = { draftSchedule = it },
-                    label = { Text("Ссылка на Google-таблицу графика") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(
-                    onClick = { vm.saveScheduleLink(draftSchedule) },
-                    enabled = draftSchedule.isNotBlank() && !state.scheduleLoading,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(if (state.scheduleLoading) "Обновляем…" else "Сохранить и обновить")
-                }
-                // Статус: видно, загрузился ли график после сохранения ссылки.
-                state.scheduleError?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
                 Text(
-                    if (state.schedule.isEmpty()) "График пока не загружен"
-                    else "Загружено дней: ${state.schedule.size}" +
-                        (state.scheduleTime?.let { " · обновлено ${it.formatTime()}" } ?: ""),
-                    style = MaterialTheme.typography.bodySmall,
+                    "›",
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-
-            SettingsGroup(title = "Уведомления", icon = R.drawable.ic_set_bell) {
-                SwitchRow(
-                    label = "Сообщать о новых данных",
-                    checked = state.notifyNewData,
-                    onChange = { enabled ->
-                        val needsPermission = enabled &&
-                            Build.VERSION.SDK_INT >= 33 &&
-                            ContextCompat.checkSelfPermission(
-                                context, Manifest.permission.POST_NOTIFICATIONS
-                            ) != PackageManager.PERMISSION_GRANTED
-                        if (needsPermission) {
-                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            vm.setNotifyNewData(enabled)
-                        }
-                    },
-                )
-            }
-            SettingsGroup(title = "Оформление", hint = "Тема и цвета. Сохраняются на телефоне", icon = R.drawable.ic_set_appearance) {
-                Text("Тема", style = MaterialTheme.typography.labelLarge)
-                SegmentedRow(
-                    options = listOf("Системная", "Светлая", "Тёмная"),
-                    selected = state.themeMode,
-                    onPick = vm::setThemeMode,
-                )
-                ColorRow(
-                    title = "Акцент",
-                    hint = "Кнопки, полоса прогресса, аватар",
-                    colors = ACCENT_CHOICES,
-                    selected = state.accentColor,
-                    onPick = vm::setAccentColor,
-                )
-                TextButton(onClick = vm::resetAppearance) {
-                    Text("Сбросить оформление")
-                }
-            }
-
         }
+    }
+}
+
+/** Квадратная плашка с иконкой раздела. */
+@Composable
+private fun SettingsIconTile(icon: Int) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
