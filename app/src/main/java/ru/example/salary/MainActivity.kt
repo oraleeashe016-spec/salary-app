@@ -957,7 +957,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                 contentDescription = "Уведомления",
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
-                    .size(22.dp)
+                    .size(28.dp)
                     .graphicsLayer {
                         rotationZ = bellSwing.value
                         transformOrigin = TransformOrigin(0.5f, 0.1f)
@@ -1762,7 +1762,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                 IconCalendar,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(28.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text("График", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
@@ -1821,10 +1821,11 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                             modifier = Modifier.size(20.dp),
                         )
                     } else {
-                        Image(
-                            painter = painterResource(R.drawable.block_graph_sun),
+                        Icon(
+                            IconSun,
                             contentDescription = null,
-                            modifier = Modifier.size(22.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -1996,7 +1997,7 @@ private fun ColumnScope.EmployeeDetails(
                         IconGift,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(28.dp),
                     )
                     Text(
                         "Премии по категориям",
@@ -2117,19 +2118,22 @@ private fun strokeIcon(name: String, d: String): ImageVector =
     ).build()
 
 private val IconWallet: ImageVector by lazy {
-    strokeIcon("wallet", "M26 31H102A12 12 0 0 1 114 43V93A12 12 0 0 1 102 105H26A12 12 0 0 1 14 93V43A12 12 0 0 1 26 31Z M18 39L88 17Q101 14 104 27V38M78 59H114V86H78Q66 86 66 73T78 59Z M85 73a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")
+    strokeIcon("wallet", "M22 44A12 12 0 0 1 34 32H94A12 12 0 0 1 106 44V92A12 12 0 0 1 94 104H34A12 12 0 0 1 22 92Z M106 60H84A10 10 0 0 0 84 80H106 M92 70H92.01")
 }
 private val IconClock: ImageVector by lazy {
-    strokeIcon("clock", "M16 64a48 48 0 1 0 96 0a48 48 0 1 0 -96 0 M64 34V65L86 78")
+    strokeIcon("clock", "M16 64A48 48 0 1 0 112 64A48 48 0 1 0 16 64Z M64 34V64L84 76")
 }
 private val IconGift: ImageVector by lazy {
-    strokeIcon("gift", "M24 48H104A8 8 0 0 1 112 56V102A8 8 0 0 1 104 110H24A8 8 0 0 1 16 102V56A8 8 0 0 1 24 48Z M10 37H118V55H10Z M64 37V110M64 37C27 37 26 9 44 12C59 14 64 37 64 37ZM64 37C101 37 102 9 84 12C69 14 64 37 64 37Z")
+    strokeIcon("gift", "M18 52H110V100A10 10 0 0 1 100 110H28A10 10 0 0 1 18 100Z M12 40H116V52H12Z M64 40V110 M64 40C56 22 36 14 32 26C29 36 46 40 64 40Z M64 40C72 22 92 14 96 26C99 36 82 40 64 40Z")
 }
 private val IconCalendar: ImageVector by lazy {
-    strokeIcon("calendar", "M28 25H100A10 10 0 0 1 110 35V98A10 10 0 0 1 100 108H28A10 10 0 0 1 18 98V35A10 10 0 0 1 28 25Z M18 48H110M40 14V35M88 14V35")
+    strokeIcon("calendar", "M28 24H100A10 10 0 0 1 110 34V100A10 10 0 0 1 100 110H28A10 10 0 0 1 18 100V34A10 10 0 0 1 28 24Z M18 50H110 M42 12V34 M86 12V34 M42 72H42.01 M64 72H64.01 M86 72H86.01 M42 92H42.01 M64 92H64.01")
 }
 private val IconCoins: ImageVector by lazy {
-    strokeIcon("coins", "M21 39a27 11 0 1 0 54 0a27 11 0 1 0 -54 0 M21 39V75C21 81 33 86 48 86S75 81 75 75V39M21 57C21 63 33 68 48 68S75 63 75 57 M61 63a23 10 0 1 0 46 0a23 10 0 1 0 -46 0 M61 63V94C61 100 71 105 84 105S107 100 107 94V63M61 79C61 85 71 90 84 90S107 85 107 79")
+    strokeIcon("coins", "M20 40A28 10 0 1 0 76 40A28 10 0 1 0 20 40Z M20 40V66C20 72 33 76 48 76S76 72 76 66V40 M20 58C20 64 33 68 48 68S76 64 76 58 M68 64A28 10 0 1 0 124 64A28 10 0 1 0 68 64Z M68 64V88C68 94 81 98 96 98S124 94 124 88V64 M68 82C68 88 81 92 96 92S124 88 124 82")
+}
+private val IconSun: ImageVector by lazy {
+    strokeIcon("sun", "M28 96A36 36 0 0 1 100 96 M16 96H112 M64 50V38 M31.5 63.5L23 55 M96.5 63.5L105 55")
 }
 private val IconHome: ImageVector by lazy {
     strokeIcon("home", "M16 54L64 15L112 54V111H78V78H50V111H16Z")
