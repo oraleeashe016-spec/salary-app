@@ -1855,14 +1855,19 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(24.dp)
-                            .shadow(3.dp, RoundedCornerShape(8.dp), ambientColor = Color(0x44000000), spotColor = Color(0x55000000))
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
+                            // Тень на внешнем блоке без обрезки: иначе на устройстве рисуется квадрат.
+                            .shadow(3.dp, RoundedCornerShape(8.dp), ambientColor = Color(0x44000000), spotColor = Color(0x55000000)),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
                                 if (isShift) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                 else Color(0xFFE8E8EC)
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
                         Text(
                             // Показываем код из таблицы как есть: ПС, I, II, В, Б и т. д.
                             day?.code ?: "—",
@@ -1870,6 +1875,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                             color = if (isShift) MaterialTheme.colorScheme.primary else Color(0xFF6B6B73),
                         )
+                            }
                     }
                 }
             }
