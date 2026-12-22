@@ -1104,10 +1104,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                else -> {
-                    SettingsHero()
-                    SettingsMenu(onOpen = { page = it })
-                }
+                else -> SettingsMenu(onOpen = { page = it })
             }
         }
     }
@@ -1124,50 +1121,6 @@ private val SETTINGS_PAGES = listOf(
     SettingsPageItem("tools", "Дополнительные инструменты", "Пока пусто", R.drawable.ic_set_grid),
     SettingsPageItem("about", "О приложении", "Версия и сведения", R.drawable.ic_set_about),
 )
-
-/** Верхняя карточка списка настроек: волна и знак настроек из ассетов. */
-@Composable
-private fun SettingsHero() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(Color.White),
-    ) {
-        // Волна сохраняет пропорции ассета (360×120) и прижата к низу карточки.
-        Image(
-            painter = painterResource(R.drawable.ic_set_wave),
-            contentDescription = null,
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomStart),
-        )
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_set_gear_badge),
-                contentDescription = null,
-                modifier = Modifier.size(60.dp),
-            )
-            Column {
-                Text(
-                    "Настройки",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                )
-                Text(
-                    "Таблицы, оформление и уведомления",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
 
 /** Список разделов настроек: каждая строка открывает свой экран. */
 @Composable
