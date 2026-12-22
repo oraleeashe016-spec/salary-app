@@ -26,6 +26,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.keyframes
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -578,13 +579,13 @@ private fun NotificationsContent(
                 .fillMaxWidth()
                 .shadow(
                     elevation = 14.dp,
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(24.dp),
                     ambientColor = Color(0x66FF7900),
                     spotColor = Color(0x80FF7900),
                 )
                 .background(
                     androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
-                    RoundedCornerShape(50),
+                    RoundedCornerShape(24.dp),
                 )
                 .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -780,6 +781,31 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
     var readKeys by rememberSaveable { mutableStateOf(listOf<String>()) }
     val notices = remember(state.schedule, state.earnings) { buildNotices(state) }
     val unreadCount = notices.count { it.key !in readKeys }
+    // Колокольчик покачивается каждые 1.5 с, пока есть непрочитанные уведомления.
+    val bellSwing = remember { Animatable(0f) }
+    val hasUnread = unreadCount > 0
+    LaunchedEffect(hasUnread) {
+        if (!hasUnread) {
+            bellSwing.snapTo(0f)
+            return@LaunchedEffect
+        }
+        while (true) {
+            bellSwing.animateTo(
+                targetValue = 0f,
+                animationSpec = keyframes {
+                    durationMillis = 600
+                    0f at 0
+                    -18f at 80
+                    15f at 180
+                    -12f at 280
+                    8f at 380
+                    -4f at 480
+                    0f at 600
+                },
+            )
+            delay(900)
+        }
+    }
     if (showNotifications) {
         NotificationsOverlay(
             notices = notices,
@@ -810,12 +836,12 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             .padding(top = 4.dp)
             .shadow(
                     elevation = 14.dp,
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(24.dp),
                     ambientColor = Color(0x66FF7900),
                     spotColor = Color(0x80FF7900),
                 )
             .drawBehind {
-                val radius = CornerRadius(size.height / 2f)
+                val radius = CornerRadius(24.dp.toPx())
                 drawRoundRect(
                     brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
                     cornerRadius = radius,
@@ -926,7 +952,12 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                 IconBell,
                 contentDescription = "Уведомления",
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier
+                    .size(22.dp)
+                    .graphicsLayer {
+                        rotationZ = bellSwing.value
+                        transformOrigin = TransformOrigin(0.5f, 0.1f)
+                    },
             )
             if (unreadCount > 0) {
                 Box(
@@ -966,7 +997,7 @@ private fun PageHeader(title: String, onBack: () -> Unit) {
             .fillMaxWidth()
             .shadow(
                     elevation = 14.dp,
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(24.dp),
                     ambientColor = Color(0x66FF7900),
                     spotColor = Color(0x80FF7900),
                 )
@@ -977,7 +1008,7 @@ private fun PageHeader(title: String, onBack: () -> Unit) {
                         MaterialTheme.colorScheme.primary,
                     ),
                 ),
-                RoundedCornerShape(50),
+                RoundedCornerShape(24.dp),
             )
             .padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1523,7 +1554,7 @@ private fun MonthScreen(
                 .fillMaxWidth()
                 .shadow(
                         elevation = 14.dp,
-                        shape = RoundedCornerShape(50),
+                        shape = RoundedCornerShape(24.dp),
                         ambientColor = Color(0x66FF7900),
                         spotColor = Color(0x80FF7900),
                     )
@@ -1534,7 +1565,7 @@ private fun MonthScreen(
                             MaterialTheme.colorScheme.primary,
                         ),
                     ),
-                    RoundedCornerShape(50),
+                    RoundedCornerShape(24.dp),
                 )
                 .padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1946,7 +1977,7 @@ private fun ColumnScope.EmployeeDetails(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(64.dp)
                     .shadow(3.dp, shape, clip = false)
                     .clip(shape)
                     .background(Color.White)
