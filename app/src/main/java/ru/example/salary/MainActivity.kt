@@ -1117,11 +1117,11 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
 private data class SettingsPageItem(val key: String, val title: String, val hint: String, val icon: Int)
 
 private val SETTINGS_PAGES = listOf(
-    SettingsPageItem("sources", "Источники данных", "Таблицы зарплаты и графика", R.drawable.ic_set_table),
+    SettingsPageItem("sources", "Источники данных", "Таблицы зарплаты и графика", R.drawable.ic_set_database),
     SettingsPageItem("appearance", "Оформление", "Тема и акцентный цвет", R.drawable.ic_set_appearance),
     SettingsPageItem("sync", "Обновление и синхронизация", "Загрузка данных таблицы", R.drawable.ic_set_sync),
     SettingsPageItem("notifications", "Уведомления", "Сообщать о новых данных", R.drawable.ic_set_bell),
-    SettingsPageItem("tools", "Дополнительные инструменты", "Пока пусто", R.drawable.ic_set_tools),
+    SettingsPageItem("tools", "Дополнительные инструменты", "Пока пусто", R.drawable.ic_set_grid),
     SettingsPageItem("about", "О приложении", "Версия и сведения", R.drawable.ic_set_about),
 )
 
@@ -1132,14 +1132,15 @@ private fun SettingsHero() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)),
+            .background(Color.White),
     ) {
+        // Волна сохраняет пропорции ассета (360×120) и прижата к низу карточки.
         Image(
             painter = painterResource(R.drawable.ic_set_wave),
             contentDescription = null,
-            contentScale = ContentScale.FillBounds,
+            contentScale = ContentScale.FillWidth,
             modifier = Modifier
-                .matchParentSize()
+                .fillMaxWidth()
                 .align(Alignment.BottomStart),
         )
         Row(
@@ -1171,35 +1172,46 @@ private fun SettingsHero() {
 /** Список разделов настроек: каждая строка открывает свой экран. */
 @Composable
 private fun SettingsMenu(onOpen: (String) -> Unit) {
-    DesignCard(verticalSpacing = 0.dp, padding = 0.dp) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SETTINGS_PAGES.forEach { item ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpen(item.key) }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            DesignCard(
+                modifier = Modifier.clickable { onOpen(item.key) },
+                verticalSpacing = 0.dp,
+                padding = 14.dp,
             ) {
-                SettingsIconTile(icon = item.icon)
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    // Плашка с иконкой: крупнее и с мягким скруглением, как в макете.
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                RoundedCornerShape(16.dp),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = painterResource(item.icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
                     Text(
                         item.title,
-                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
-                    Text(
-                        item.hint,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Icon(
+                        painter = painterResource(R.drawable.ic_set_chevron),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
-                Icon(
-                    painter = painterResource(R.drawable.ic_set_chevron),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
             }
         }
     }
