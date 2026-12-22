@@ -88,6 +88,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.clipPath
 import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -1942,11 +1943,7 @@ private fun ColumnScope.EmployeeDetails(
                             maxLines = 1,
                             softWrap = false,
                         )
-                        Image(
-                            painter = painterResource(R.drawable.ic_coins_stack),
-                            contentDescription = null,
-                            modifier = Modifier.size(96.dp, 60.dp),
-                        )
+                        CoinStackWithGlint(modifier = Modifier.size(96.dp, 60.dp))
                     }
                     val progress = if (employee.forecastPay > 0) {
                         (employee.currentPay / employee.forecastPay).toFloat().coerceIn(0f, 1f)
@@ -1954,20 +1951,7 @@ private fun ColumnScope.EmployeeDetails(
                         0f
                     }
                     ProgressBar(progress)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            IconCalendar,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Box(modifier = Modifier.weight(1f)) {
-                            InfoRow("Прогноз на месяц", employee.forecastPay.rub(), emphasized = true)
-                        }
-                    }
+                    InfoRow("Прогноз на месяц", employee.forecastPay.rub(), emphasized = true)
                 }
             }
         }
@@ -2151,7 +2135,7 @@ private val IconPerson: ImageVector by lazy {
 }
 private val IconPersonAdd: ImageVector by lazy {
     // Смена сотрудника: круговая стрелка по референсу, внутри контур человека; толщина и размер как у колокольчика.
-    strokeIcon("switch_user", "M110 64A46 46 0 1 1 90 26 M98 24H74M98 24V48 M50 52a14 13 0 1 0 28 0a14 13 0 1 0 -28 0 M42 92C44 80 53 74 64 74S84 80 86 92Z")
+    strokeIcon("switch_user", "M110 64A46 46 0 1 1 88 22 M102 20H76M102 20V46 M53 56a11 11 0 1 0 22 0a11 11 0 1 0 -22 0 M46 92C47 80 55 75 64 75S81 80 82 92Z")
 }
 private val IconChart: ImageVector by lazy {
     strokeIcon("chart", "M18 108V78H38V108ZM53 108V54H73V108ZM88 108V22H108V108Z")
@@ -2161,6 +2145,42 @@ private val IconBell: ImageVector by lazy {
 }
 private val IconChevron: ImageVector by lazy {
     strokeIcon("arrow_right", "M28 64H100M73 36L101 64L73 92")
+}
+
+/** Стопка монет; блик периодически проходит по большой монете. */
+@Composable
+private fun CoinStackWithGlint(modifier: Modifier) {
+    val glint = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            glint.snapTo(0f)
+            glint.animateTo(1f, tween(1100, easing = LinearEasing))
+            delay(2200)
+        }
+    }
+    Box(modifier = modifier) {
+        Image(
+            painter = painterResource(R.drawable.ic_coins_stack),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            // Большая монета справа от центра стопки: блик ходит внутри её круга.
+            val cx = size.width * 0.62f
+            val cy = size.height * 0.42f
+            val r = size.height * 0.32f
+            val x = cx - r * 1.6f + r * 3.2f * glint.value
+            val band = androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.75f), Color.Transparent),
+                start = Offset(x - r * 0.6f, cy - r),
+                end = Offset(x + r * 0.6f, cy + r),
+            )
+            val circle = Path().apply { addOval(Rect(Offset(cx - r, cy - r), Size(r * 2, r * 2))) }
+            clipPath(circle) {
+                drawRect(brush = band, topLeft = Offset(cx - r, cy - r), size = Size(r * 2, r * 2))
+            }
+        }
+    }
 }
 
 /** Цветная плашка с иконкой. */
