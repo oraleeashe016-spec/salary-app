@@ -1030,21 +1030,29 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                 modifier = Modifier.size(22.dp),
             )
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = if (subtitle != null) Alignment.CenterHorizontally else Alignment.Start,
+        ) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
                 color = Color.White,
+                textAlign = if (subtitle != null) TextAlign.Center else TextAlign.Start,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, shadow = HeaderTextShadow),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        shadow = HeaderTextShadow,
+                    ),
                     color = Color.White.copy(alpha = 0.92f),
-                    maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
                 )
             }
         }
@@ -1252,19 +1260,25 @@ private val SETTINGS_PAGES = listOf(
 private fun SettingsMenu(onOpen: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SETTINGS_PAGES.forEach { item ->
-            DesignCard(
-                modifier = Modifier.clickable { onOpen(item.key) },
-                verticalSpacing = 0.dp,
-                padding = 7.dp,
+            val cardShape = RoundedCornerShape(16.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(3.dp, cardShape, clip = false)
+                    .background(
+                        MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current),
+                        cardShape,
+                    )
+                    .clip(cardShape)
+                    .clickable { onOpen(item.key) }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
                     // Плашка с иконкой: крупнее и с мягким скруглением, как в макете.
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(36.dp)
                             .background(
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                                 RoundedCornerShape(10.dp),
@@ -1274,7 +1288,7 @@ private fun SettingsMenu(onOpen: (String) -> Unit) {
                         Image(
                             painter = painterResource(item.icon),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Text(
@@ -1289,7 +1303,6 @@ private fun SettingsMenu(onOpen: (String) -> Unit) {
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp),
                     )
-                }
             }
         }
     }
