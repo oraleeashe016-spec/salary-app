@@ -43,16 +43,42 @@ object XlsxReader {
     }
 
     private fun unzip(bytes: ByteArray): Map<String, ByteArray> {
+        require(bytes.size <= MAX_ARCHIVE_BYTES) { "Файл таблицы слишком большой" }
         val map = HashMap<String, ByteArray>()
+        var total = 0L
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             var entry = zip.nextEntry
             while (entry != null) {
-                if (!entry.isDirectory) map[entry.name] = zip.readBytes()
+                if (!entry.isDirectory) {
+                    val data = readLimited(zip, MAX_ENTRY_BYTES)
+                    total += data.size
+                    require(total <= MAX_TOTAL_BYTES) { "Таблица распаковывается слишком большой" }
+                    map[entry.name] = data
+                }
                 entry = zip.nextEntry
             }
         }
         return map
     }
+
+    /** Читает запись архива, но не больше [limit] байт: защита от «зиповых бомб». */
+    private fun readLimited(zip: ZipInputStream, limit: Long): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var read = 0L
+        while (true) {
+            val n = zip.read(buf)
+            if (n < 0) break
+            read += n
+            require(read <= limit) { "Запись таблицы слишком большая" }
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
+    private const val MAX_ARCHIVE_BYTES = 20L * 1024 * 1024
+    private const val MAX_ENTRY_BYTES = 10L * 1024 * 1024
+    private const val MAX_TOTAL_BYTES = 60L * 1024 * 1024
 
     private fun parseSharedStrings(xml: ByteArray?): List<String> {
         if (xml == null) return emptyList()

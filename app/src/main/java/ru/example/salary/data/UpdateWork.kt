@@ -70,8 +70,9 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 // Нет сети: WorkManager повторит попытку с паузой.
                 Result.retry()
             } catch (e: Exception) {
-                // Некорректная ссылка или таблица: ждём следующего интервала.
-                Result.success()
+                // Некорректная ссылка или таблица: не маскируем под успех, WorkManager запишет сбой.
+                android.util.Log.w("UpdateWorker", "Обновление не удалось", e)
+                Result.failure()
             }
         }
     }

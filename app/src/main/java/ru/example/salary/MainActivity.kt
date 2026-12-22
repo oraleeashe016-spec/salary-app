@@ -1,9 +1,7 @@
 package ru.example.salary
 
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
@@ -59,14 +57,10 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -75,7 +69,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -83,21 +76,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -118,7 +108,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -568,46 +557,14 @@ private fun headerSheen(): androidx.compose.ui.graphics.Brush =
         ),
     )
 
-/** Лёгкая тень текста шапок, чтобы надписи выглядели объёмнее. */
-private val HeaderTextShadow = androidx.compose.ui.graphics.Shadow(
-    color = Color(0x59000000),
-    offset = Offset(0f, 2f),
-    blurRadius = 6f,
-)
-
-/** Содержимое окна уведомлений: капсула с закрытием, пилюля счётчика, лента и кнопка «Прочитать все». */
+/** Общая геометрия шапок: высота 88dp, скругление 24dp, тень, градиент и блик. */
 @Composable
-private fun NotificationsContent(
-    notices: List<Notice>,
-    readKeys: List<String>,
-    onReadAll: () -> Unit,
-    onClose: () -> Unit,
-) {
-    val unread = notices.count { it.key !in readKeys }
+private fun Modifier.headerCapsule(): Modifier {
     val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
     val end = MaterialTheme.colorScheme.primary
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .height(88.dp)
-                .shadow(
-                    elevation = 14.dp,
-                    shape = RoundedCornerShape(24.dp),
-                    ambientColor = Color(0x66FF7900),
-                    spotColor = Color(0x80FF7900),
-                )
-                .background(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
-                    RoundedCornerShape(24.dp),
-                )
-                .background(headerSheen(), RoundedCornerShape(24.dp))
+    val shape = RoundedCornerShape(24.dp)
+    return this
+        .headerCapsule()
                 .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -853,189 +810,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
     val end = MaterialTheme.colorScheme.primary
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-            .height(88.dp)
-            .shadow(
-                    elevation = 14.dp,
-                    shape = RoundedCornerShape(24.dp),
-                    ambientColor = Color(0x66FF7900),
-                    spotColor = Color(0x80FF7900),
-                )
-            .drawBehind {
-                val radius = CornerRadius(24.dp.toPx())
-                drawRoundRect(
-                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
-                    cornerRadius = radius,
-                )
-                drawRoundRect(brush = headerSheen(), cornerRadius = radius)
-                val p = sweep.value
-                if (p < 1f) {
-                    val c = size.width * (-0.4f + 1.8f * p)
-                    val half = size.width * 0.35f
-                    drawRoundRect(
-                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.5f), Color.Transparent),
-                            startX = c - half,
-                            endX = c + half,
-                        ),
-                        cornerRadius = radius,
-                    )
-                }
-            }
-            // С выбранным сотрудником отступ слева такой же, как справа у кнопки смены сотрудника.
-            .padding(start = if (state.selected != null) 6.dp else 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val selected = state.selected
-        if (selected != null) {
-            // Выбранный сотрудник в шапке: белый круг с инициалами и фамилия.
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .shadow(elevation = 4.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
-                        .background(Color.White, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        initials(selected.name),
-                        color = Color.Black,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    // Три строки: фамилия с именем, отчество, затем магазин и роль.
-                    val nameParts = selected.name.trim().split(" ").filter { it.isNotBlank() }
-                    val firstLine = nameParts.take(2).joinToString(" ")
-                    val patronymic = nameParts.drop(2).joinToString(" ")
-                    Text(
-                        firstLine,
-                        style = MaterialTheme.typography.titleSmall.copy(shadow = HeaderTextShadow),
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    if (patronymic.isNotEmpty()) {
-                        Text(
-                            patronymic,
-                            style = MaterialTheme.typography.titleSmall.copy(shadow = HeaderTextShadow),
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text(
-                        "${selected.store} · ${selected.role}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.85f),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "DNS",
-                    style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                    color = Color.White,
-                )
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 8.dp)
-                        .size(1.dp, 16.dp)
-                        .background(Color.White.copy(alpha = 0.6f)),
-                )
-                Text("Зарплата", style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow), color = Color.White)
-            }
-            Box(modifier = Modifier.weight(1f))
-        }
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
-                .background(Color.White, CircleShape)
-                .onGloballyPositioned { bellOrigin = it.boundsInWindow().center }
-                .clickable { showNotifications = true },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                IconBell,
-                contentDescription = "Уведомления",
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .size(28.dp)
-                    .graphicsLayer {
-                        rotationZ = bellSwing.value
-                        transformOrigin = TransformOrigin(0.5f, 0.1f)
-                    },
-            )
-            if (unreadCount > 0) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 10.dp, end = 10.dp)
-                        .size(8.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
-                .background(Color.White, CircleShape)
-                .clickable { onChangeEmployee() },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                IconPersonAdd,
-                contentDescription = "Сменить сотрудника",
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-/** Капсула-шапка страницы в стиле «С начала месяца»: белая кнопка «Назад» слева, заголовок справа. */
-@Composable
-private fun PageHeader(title: String, onBack: () -> Unit) {
-    // Капсула как у шапки «С начала месяца»: белая кнопка «Назад» слева, заголовок справа.
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-            .height(88.dp)
-            .shadow(
-                    elevation = 14.dp,
-                    shape = RoundedCornerShape(24.dp),
-                    ambientColor = Color(0x66FF7900),
-                    spotColor = Color(0x80FF7900),
-                )
-            .background(
-                androidx.compose.ui.graphics.Brush.horizontalGradient(
-                    listOf(
-                        lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f),
-                        MaterialTheme.colorScheme.primary,
-                    ),
-                ),
-                RoundedCornerShape(24.dp),
-            )
-            .background(headerSheen(), RoundedCornerShape(24.dp))
+            .headerCapsule()
             .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1577,25 +1352,7 @@ private fun MonthScreen(
         // Капсула как у шапки главной: тот же градиент, круглая белая кнопка справа от текста.
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .height(88.dp)
-                .shadow(
-                        elevation = 14.dp,
-                        shape = RoundedCornerShape(24.dp),
-                        ambientColor = Color(0x66FF7900),
-                        spotColor = Color(0x80FF7900),
-                    )
-                .background(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(
-                            lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f),
-                            MaterialTheme.colorScheme.primary,
-                        ),
-                    ),
-                    RoundedCornerShape(24.dp),
-                )
-                .background(headerSheen(), RoundedCornerShape(24.dp))
+                .headerCapsule()
                 .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1894,11 +1651,16 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                         fontWeight = if (isToday) androidx.compose.ui.text.font.FontWeight.Bold else null,
                         color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
+                    // Тень на внешнем слое без обрезки, заливка и скругление внутри: иначе тень рисуется квадратом.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(24.dp)
-                            .shadow(3.dp, RoundedCornerShape(8.dp), ambientColor = Color(0x44000000), spotColor = Color(0x55000000))
+                            .shadow(3.dp, RoundedCornerShape(8.dp), ambientColor = Color(0x44000000), spotColor = Color(0x55000000)),
+                    ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
                             .clip(RoundedCornerShape(8.dp))
                             .background(
                                 if (isShift) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
@@ -1913,6 +1675,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                             color = if (isShift) MaterialTheme.colorScheme.primary else Color(0xFF6B6B73),
                         )
+                    }
                     }
                 }
             }
