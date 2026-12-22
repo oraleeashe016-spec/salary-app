@@ -2543,29 +2543,11 @@ private fun NotesSection(store: NotesStore) {
 }
 
 private val IconPlus: ImageVector by lazy {
-    ImageVector.Builder("IconPlus", 24.dp, 24.dp, 24f, 24f).apply {
-        path(
-            stroke = SolidColor(Color.White),
-            strokeLineWidth = 2.6f,
-            strokeLineCap = StrokeCap.Round,
-        ) {
-            moveTo(12f, 5f); lineTo(12f, 19f)
-            moveTo(5f, 12f); lineTo(19f, 12f)
-        }
-    }.build()
+    strokeIcon("plus", "M64 22V106 M22 64H106")
 }
 
 private val IconClose: ImageVector by lazy {
-    ImageVector.Builder("IconClose", 24.dp, 24.dp, 24f, 24f).apply {
-        path(
-            stroke = SolidColor(Color.White),
-            strokeLineWidth = 2.6f,
-            strokeLineCap = StrokeCap.Round,
-        ) {
-            moveTo(6f, 6f); lineTo(18f, 18f)
-            moveTo(18f, 6f); lineTo(6f, 18f)
-        }
-    }.build()
+    strokeIcon("close", "M32 32L96 96 M96 32L32 96")
 }
 
 private data class Achievement(val title: String, val description: String, val unlocked: Boolean)
