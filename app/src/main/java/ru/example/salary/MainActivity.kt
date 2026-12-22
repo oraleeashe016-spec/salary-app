@@ -1006,7 +1006,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 /** Капсула-шапка страницы в стиле «С начала месяца»: белая кнопка «Назад» слева, заголовок справа. */
 @Composable
-private fun PageHeader(title: String, onBack: () -> Unit) {
+private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = null) {
     // Капсула как у шапки «С начала месяца»: белая кнопка «Назад» слева, заголовок справа.
     Row(
         modifier = Modifier
@@ -1030,14 +1030,24 @@ private fun PageHeader(title: String, onBack: () -> Unit) {
                 modifier = Modifier.size(22.dp),
             )
         }
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
-            color = Color.White,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
+                color = Color.White,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, shadow = HeaderTextShadow),
+                    color = Color.White.copy(alpha = 0.92f),
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 
@@ -1071,7 +1081,11 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = back),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            PageHeader(title = currentPage?.title ?: "Настройки", onBack = back)
+            PageHeader(
+                title = currentPage?.title ?: "Настройки",
+                onBack = back,
+                subtitle = if (currentPage == null) "Персонализация, управление данными и инструменты для комфортной работы с приложением." else null,
+            )
             when (page) {
                 "sources" -> {
                     SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату", icon = R.drawable.ic_set_table) {
@@ -1241,7 +1255,7 @@ private fun SettingsMenu(onOpen: (String) -> Unit) {
             DesignCard(
                 modifier = Modifier.clickable { onOpen(item.key) },
                 verticalSpacing = 0.dp,
-                padding = 14.dp,
+                padding = 7.dp,
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1250,30 +1264,30 @@ private fun SettingsMenu(onOpen: (String) -> Unit) {
                     // Плашка с иконкой: крупнее и с мягким скруглением, как в макете.
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(32.dp)
                             .background(
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                RoundedCornerShape(16.dp),
+                                RoundedCornerShape(10.dp),
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
                         Image(
                             painter = painterResource(item.icon),
                             contentDescription = null,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                     Text(
                         item.title,
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                     Icon(
                         painter = painterResource(R.drawable.ic_set_chevron),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
