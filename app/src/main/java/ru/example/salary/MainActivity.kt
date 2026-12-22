@@ -88,7 +88,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.clipPath
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
