@@ -6,7 +6,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.window.DialogProperties
@@ -469,6 +475,7 @@ private fun MainScreen(
                     onOpenPremiums = onOpenPremiums,
                     onOpenMonth = onOpenMonth,
                     schedule = state.schedule,
+                    nextSchedule = state.nextSchedule,
                     onBack = vm::clearSelection,
                 )
             }
@@ -903,33 +910,18 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     )
                 }
             }
-            // С выбранным сотрудником отступ слева такой же, как справа у кнопки смены сотрудника.
-            .padding(start = if (state.selected != null) 6.dp else 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val selected = state.selected
         if (selected != null) {
-            // Выбранный сотрудник в шапке: белый круг с инициалами и фамилия.
+            // Выбранный сотрудник в шапке: имя, отчество, магазин и роль.
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .shadow(elevation = 4.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
-                        .background(Color.White, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        initials(selected.name),
-                        color = Color.Black,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    )
-                }
                 Column(modifier = Modifier.weight(1f)) {
                     // Три строки: фамилия с именем, отчество, затем магазин и роль.
                     val nameParts = selected.name.trim().split(" ").filter { it.isNotBlank() }
@@ -1764,14 +1756,13 @@ private fun TimelineRail(active: Boolean, first: Boolean, last: Boolean, modifie
 
 /** Блок «График»: статистика месяца и неделя «Мой график». Данные — из таблицы графика. */
 @Composable
-private fun ScheduleBlock(schedule: List<ScheduleDay>) {
+private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<ScheduleDay>) {
     val today = LocalDate.now(ZoneId.systemDefault())
-    val monthTitle = ScheduleParser.sheetName(YearMonth.from(today))
+    // 0 — текущий месяц, 1 — следующий (доступен, только если в таблице есть его график).
+    var page by rememberSaveable { mutableStateOf(0) }
+    val shownPage = if (nextSchedule.isEmpty()) 0 else page
+    val monthTitle = ScheduleParser.sheetName(YearMonth.from(today).plusMonths(shownPage.toLong()))
         .replaceFirstChar { it.uppercase() }
-    val shifts = schedule.count { it.hours > 0 }
-    val hours = schedule.sumOf { it.hours }
-    val offDays = schedule.count { it.code == "В" || it.code == "ОТ" }
-    val weekStart = today.minusDays((today.dayOfWeek.value - 1).toLong())
     val weekNames = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
     val shape = RoundedCornerShape(24.dp)
 
@@ -1797,6 +1788,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
+                    .clickable(enabled = nextSchedule.isNotEmpty()) { page = 1 - shownPage }
                     .background(Color.White)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1821,6 +1813,29 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
             return@Column
         }
 
+        // Содержимое под заголовком перелистывается свайпом между текущим и следующим месяцем.
+        AnimatedContent(
+            targetState = shownPage,
+            modifier = Modifier.horizontalSwipe(
+                onSwipeLeft = { if (nextSchedule.isNotEmpty()) page = 1 },
+                onSwipeRight = { page = 0 },
+            ),
+            transitionSpec = {
+                val forward = targetState > initialState
+                (slideInHorizontally(tween(300)) { if (forward) it else -it } + fadeIn(tween(300))) togetherWith
+                    (slideOutHorizontally(tween(300)) { if (forward) -it else it } + fadeOut(tween(300)))
+            },
+            label = "schedule-month",
+        ) { p ->
+            val pageMonth = YearMonth.from(today).plusMonths(p.toLong())
+            val pageSchedule = if (p == 0) schedule else nextSchedule
+            val shifts = pageSchedule.count { it.hours > 0 }
+            val hours = pageSchedule.sumOf { it.hours }
+            val offDays = pageSchedule.count { it.code == "В" || it.code == "ОТ" }
+            // Неделя: для текущего месяца — текущая, для следующего — первая неделя месяца.
+            val anchor = if (p == 0) today else pageMonth.atDay(1)
+            val weekStart = anchor.minusDays((anchor.dayOfWeek.value - 1).toLong())
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 Triple("Смен", shifts.toString(), IconCalendar),
@@ -1873,7 +1888,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (0..6).forEach { offset ->
                 val date = weekStart.plusDays(offset.toLong())
-                val day = schedule.find { it.date == date }
+                val day = (schedule + nextSchedule).find { it.date == date }
                 val isShift = (day?.hours ?: 0.0) > 0
                 val isToday = date == today
                 Column(
@@ -1929,6 +1944,8 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                 }
             }
         }
+            }
+        }
     }
 }
 
@@ -1941,6 +1958,7 @@ private fun ColumnScope.EmployeeDetails(
     onOpenPremiums: () -> Unit,
     onOpenMonth: () -> Unit,
     schedule: List<ScheduleDay>,
+    nextSchedule: List<ScheduleDay>,
     onBack: () -> Unit,
 ) {
     LazyColumn(
@@ -2087,7 +2105,7 @@ private fun ColumnScope.EmployeeDetails(
         }
 
         item {
-            ScheduleBlock(schedule = schedule)
+            ScheduleBlock(schedule = schedule, nextSchedule = nextSchedule)
         }
 
 

@@ -34,6 +34,7 @@ data class UiState(
     val link: String = "",
     val scheduleLink: String = "",
     val schedule: List<ScheduleDay> = emptyList(),
+    val nextSchedule: List<ScheduleDay> = emptyList(),
     val scheduleLoading: Boolean = false,
     /** Когда график загружен из таблицы (мс с 1970). */
     val scheduleTime: Long? = null,
@@ -124,6 +125,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _state.update {
                 it.copy(
                     schedule = emptyList(),
+                    nextSchedule = emptyList(),
                     scheduleError = if (current.scheduleLink.isBlank()) null
                     else "Это не похоже на ссылку Google-таблицы графика",
                 )
@@ -135,13 +137,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val sheets = XlsxReader.readVisibleSheets(SheetRepository.download(url), includeHidden = true)
-                    ScheduleParser.parse(sheets, name, YearMonth.now(ZoneId.systemDefault()))
+                    val now = YearMonth.now(ZoneId.systemDefault())
+                    // Текущий месяц и следующий: следующий показывается свайпом в блоке «График».
+                    ScheduleParser.parse(sheets, name, now) to ScheduleParser.parse(sheets, name, now.plusMonths(1))
                 }
             }
-            result.onSuccess { days ->
+            result.onSuccess { (days, next) ->
                 _state.update {
                     it.copy(
                         schedule = days,
+                        nextSchedule = next,
                         scheduleLoading = false,
                         scheduleError = if (days.isEmpty()) "В графике не нашли ${name}" else null,
                         scheduleTime = if (days.isNotEmpty()) System.currentTimeMillis() else it.scheduleTime,
