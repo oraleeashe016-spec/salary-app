@@ -982,7 +982,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                 IconPersonAdd,
                 contentDescription = "Сменить сотрудника",
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(28.dp),
             )
         }
     }
@@ -996,6 +996,7 @@ private fun PageHeader(title: String, onBack: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(top = 4.dp)
             .shadow(
                     elevation = 14.dp,
                     shape = RoundedCornerShape(24.dp),
@@ -1011,7 +1012,7 @@ private fun PageHeader(title: String, onBack: () -> Unit) {
                 ),
                 RoundedCornerShape(24.dp),
             )
-            .padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -1553,6 +1554,7 @@ private fun MonthScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(top = 4.dp)
                 .shadow(
                         elevation = 14.dp,
                         shape = RoundedCornerShape(24.dp),
@@ -1568,7 +1570,7 @@ private fun MonthScreen(
                     ),
                     RoundedCornerShape(24.dp),
                 )
-                .padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -2135,7 +2137,7 @@ private val IconPerson: ImageVector by lazy {
 }
 private val IconPersonAdd: ImageVector by lazy {
     // Смена сотрудника: круговая стрелка по референсу, внутри контур человека; толщина и размер как у колокольчика.
-    strokeIcon("switch_user", "M110 64A46 46 0 1 1 88 22 M102 20H76M102 20V46 M53 56a11 11 0 1 0 22 0a11 11 0 1 0 -22 0 M46 92C47 80 55 75 64 75S81 80 82 92Z")
+    strokeIcon("switch_user", "M112 64A48 48 0 1 1 88 22.4 M92.2 11.5L98.4 28.4L80.7 31.5 M52 56a12 12 0 1 0 24 0a12 12 0 1 0 -24 0 M40 94C41 80 51 74 64 74S87 80 88 94")
 }
 private val IconChart: ImageVector by lazy {
     strokeIcon("chart", "M18 108V78H38V108ZM53 108V54H73V108ZM88 108V22H108V108Z")
@@ -2169,11 +2171,12 @@ private fun CoinStackWithGlint(modifier: Modifier) {
             val cx = size.width * 0.62f
             val cy = size.height * 0.42f
             val r = size.height * 0.32f
-            val x = cx - r * 1.6f + r * 3.2f * glint.value
+            // Полоса шире монеты и проходит от левого края круга до правого.
+            val x = cx - r * 2.6f + r * 5.2f * glint.value
             val band = androidx.compose.ui.graphics.Brush.linearGradient(
-                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.75f), Color.Transparent),
-                start = Offset(x - r * 0.6f, cy - r),
-                end = Offset(x + r * 0.6f, cy + r),
+                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.8f), Color.Transparent),
+                start = Offset(x - r * 2f, cy - r * 2f),
+                end = Offset(x + r * 2f, cy + r * 2f),
             )
             val circle = Path().apply { addOval(Rect(Offset(cx - r, cy - r), Size(r * 2, r * 2))) }
             clipPath(circle) {
