@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -432,17 +433,6 @@ private fun MainScreen(
                     vm.clearSelection()
                 },
             )
-            // Пометка офлайн вынесена из шапки, чтобы кнопка настроек всегда помещалась.
-            state.dataTime?.takeIf { state.offline }?.let {
-                Text(
-                    "офлайн · ${it.formatTime()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                )
-            }
             if (tab != 0) {
                 // Вкладки прокручиваются целиком, иначе длинный список графика не листается.
                 Column(
@@ -471,6 +461,7 @@ private fun MainScreen(
                     employee = selected,
                     earnings = state.earnings,
                     dataTime = state.dataTime,
+                    offline = state.offline,
                     onOpenPremiums = onOpenPremiums,
                     onOpenMonth = onOpenMonth,
                     schedule = state.schedule,
@@ -1891,6 +1882,7 @@ private fun ColumnScope.EmployeeDetails(
     employee: Employee,
     earnings: List<DayEarning>,
     dataTime: Long?,
+    offline: Boolean,
     onOpenPremiums: () -> Unit,
     onOpenMonth: () -> Unit,
     schedule: List<ScheduleDay>,
@@ -1913,6 +1905,7 @@ private fun ColumnScope.EmployeeDetails(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -1927,6 +1920,18 @@ private fun ColumnScope.EmployeeDetails(
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Spacer(modifier = Modifier.weight(1f))
+                        // Пометка офлайн в правом верхнем углу блока.
+                        dataTime?.takeIf { offline }?.let {
+                            Text(
+                                "офлайн · ${it.formatTime()}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier
+                                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
