@@ -1752,11 +1752,8 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            when {
-                                day == null -> "—"
-                                isShift -> "Д"
-                                else -> day.code
-                            },
+                            // Показываем код из таблицы как есть: ПС, I, II, В, Б и т. д.
+                            day?.code ?: "—",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                             color = if (isShift) MaterialTheme.colorScheme.primary else Color(0xFF6B6B73),
