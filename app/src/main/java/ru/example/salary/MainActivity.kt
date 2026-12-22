@@ -34,7 +34,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -201,18 +200,6 @@ private val ACCENT_CHOICES = listOf(
     0xFF9560F5.toInt(), // фиолетовый
     0xFF4565F5.toInt(), // синий
     0xFF28B9E8.toInt(), // голубой
-)
-    0xFFFFB020.toInt(), // янтарный
-    0xFFFF5A5F.toInt(), // красный
-    0xFFFF4FA3.toInt(), // розовый
-    0xFF9B6BFF.toInt(), // фиолетовый
-    0xFF5C6BFF.toInt(), // индиго
-    0xFF3D8BFF.toInt(), // синий
-    0xFF38BDF8.toInt(), // голубой
-    0xFF2EC4B6.toInt(), // бирюзовый
-    0xFF34C77B.toInt(), // зелёный
-    0xFFA3E635.toInt(), // лаймовый
-    0xFFF2F0EC.toInt(), // светлый
 )
 
 /** Палитра Material 3 с учётом выбранных акцента, заливки блоков и цвета текста. */
