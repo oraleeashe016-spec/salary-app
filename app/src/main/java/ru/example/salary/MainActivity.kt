@@ -2670,6 +2670,15 @@ private val ACHIEVEMENT_LIST = listOf(
     "Я здесь главный!" to "Открыть все остальные 29 достижений.",
 )
 
+private val ACHIEVEMENT_IMAGES = listOf(
+    R.drawable.ach_01, R.drawable.ach_02, R.drawable.ach_03, R.drawable.ach_04, R.drawable.ach_05,
+    R.drawable.ach_06, R.drawable.ach_07, R.drawable.ach_08, R.drawable.ach_09, R.drawable.ach_10,
+    R.drawable.ach_11, R.drawable.ach_12, R.drawable.ach_13, R.drawable.ach_14, R.drawable.ach_15,
+    R.drawable.ach_16, R.drawable.ach_17, R.drawable.ach_18, R.drawable.ach_19, R.drawable.ach_20,
+    R.drawable.ach_21, R.drawable.ach_22, R.drawable.ach_23, R.drawable.ach_24, R.drawable.ach_25,
+    R.drawable.ach_26, R.drawable.ach_27, R.drawable.ach_28, R.drawable.ach_29, R.drawable.ach_30,
+)
+
 @Composable
 private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>) {
     val items = achievementsFor(employee, schedule)
@@ -2679,36 +2688,62 @@ private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>)
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    items.forEach { a ->
-        DesignCard(padding = 14.dp, verticalSpacing = 4.dp) {
+    // Не полученные достижения показываем бледными и без цвета.
+    val grayFilter = remember {
+        androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+            androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) },
+        )
+    }
+    items.forEachIndexed { index, a ->
+        DesignCard(padding = 12.dp, verticalSpacing = 0.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_set_about),
-                    contentDescription = null,
-                    tint = if (a.unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-                Text(
-                    a.title,
+                Box(
+                    modifier = Modifier
+                        .size(width = 96.dp, height = 62.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFFCFAF7)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(ACHIEVEMENT_IMAGES[index]),
+                        contentDescription = a.title,
+                        contentScale = ContentScale.Fit,
+                        colorFilter = if (a.unlocked) null else grayFilter,
+                        alpha = if (a.unlocked) 1f else 0.5f,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Column(
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                )
-                Text(
-                    if (a.unlocked) "Получено" else "Не получено",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (a.unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            a.title,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        )
+                    }
+                    Text(
+                        if (a.unlocked) "Получено" else "Не получено",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (a.unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        a.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            Text(
-                a.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
