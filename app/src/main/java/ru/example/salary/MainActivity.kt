@@ -565,14 +565,14 @@ private fun headerSheen(): androidx.compose.ui.graphics.Brush =
 
 /** Общая геометрия шапок: высота 88dp, скругление 24dp, тень, градиент и блик. */
 @Composable
-private fun Modifier.headerCapsule(): Modifier {
+private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
     val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
     val end = MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(24.dp)
     return this
         .fillMaxWidth()
         .padding(top = 4.dp)
-        .height(88.dp)
+        .height(height)
         .shadow(elevation = 14.dp, shape = shape, ambientColor = Color(0x66FF7900), spotColor = Color(0x80FF7900))
         .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)), shape)
         .background(headerSheen(), shape)
@@ -604,7 +604,7 @@ private fun NotificationsContent(
     ) {
         Row(
             modifier = Modifier
-                .headerCapsule()
+                .headerCapsule(height = 56.dp)
                 .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -661,15 +661,19 @@ private fun NotificationsContent(
                             .fillMaxHeight(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Box(
+                        // Кольцо: оранжевое — новое, серое — прочитанное.
+                        Canvas(
                             modifier = Modifier
-                                .padding(top = 6.dp)
-                                .size(12.dp)
-                                .background(
-                                    if (isUnread) MaterialTheme.colorScheme.primary else Color(0xFFC7CBD1),
-                                    CircleShape,
-                                ),
-                        )
+                                .padding(top = 4.dp)
+                                .size(16.dp),
+                        ) {
+                            val stroke = 2.5.dp.toPx()
+                            drawCircle(
+                                color = if (isUnread) Color(0xFFFF7900) else Color(0xFFC7CBD1),
+                                radius = size.minDimension / 2 - stroke / 2,
+                                style = Stroke(width = stroke),
+                            )
+                        }
                         if (index < notices.lastIndex) {
                             Box(
                                 modifier = Modifier
@@ -796,7 +800,18 @@ private fun NotificationsOverlay(
 private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
     var showNotifications by rememberSaveable { mutableStateOf(false) }
     var bellOrigin by remember { mutableStateOf(Offset.Zero) }
-    var readKeys by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val context = LocalContext.current
+    val notifPrefs = remember { context.getSharedPreferences("notifications", android.content.Context.MODE_PRIVATE) }
+    // Прочитанные уведомления сохраняются на устройстве и переживают перезапуск.
+    var readKeys by remember {
+        mutableStateOf(
+            try {
+                notifPrefs.getStringSet("read", emptySet()).orEmpty().toList()
+            } catch (e: Exception) {
+                emptyList()
+            },
+        )
+    }
     val notices = remember(state.schedule, state.earnings) { buildNotices(state) }
     val unreadCount = notices.count { it.key !in readKeys }
     // Колокольчик покачивается каждые 1.5 с, пока есть непрочитанные уведомления.
@@ -828,7 +843,15 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         NotificationsOverlay(
             notices = notices,
             readKeys = readKeys,
-            onReadAll = { readKeys = notices.map { it.key } },
+            onReadAll = {
+                readKeys = notices.map { it.key }
+                // Храним только ключи текущих уведомлений, старые не копим.
+                try {
+                    notifPrefs.edit().putStringSet("read", readKeys.toSet()).apply()
+                } catch (e: Exception) {
+                    // Без сохранения уведомления просто снова станут непрочитанными.
+                }
+            },
             onDismiss = { showNotifications = false },
             origin = bellOrigin,
         )
