@@ -834,7 +834,8 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     )
                 }
             }
-            .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            // С выбранным сотрудником отступ слева такой же, как справа у кнопки смены сотрудника.
+            .padding(start = if (state.selected != null) 6.dp else 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -861,14 +862,28 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
+                    // Три строки: фамилия с именем, отчество, затем магазин и роль.
+                    val nameParts = selected.name.trim().split(" ").filter { it.isNotBlank() }
+                    val firstLine = nameParts.take(2).joinToString(" ")
+                    val patronymic = nameParts.drop(2).joinToString(" ")
                     Text(
-                        selected.name,
+                        firstLine,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                         color = Color.White,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
+                    if (patronymic.isNotEmpty()) {
+                        Text(
+                            patronymic,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
                     Text(
                         "${selected.store} · ${selected.role}",
                         style = MaterialTheme.typography.bodySmall,
