@@ -900,9 +900,9 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-/** Шапка раздела настроек в стиле шапки «С начала месяца». */
+/** Капсула-шапка страницы в стиле «С начала месяца»: белая кнопка «Назад» слева, заголовок справа. */
 @Composable
-private fun SettingsHeader(title: String, onBack: () -> Unit) {
+private fun PageHeader(title: String, onBack: () -> Unit) {
     // Капсула как у шапки «С начала месяца»: белая кнопка «Назад» слева, заголовок справа.
     Row(
         modifier = Modifier
@@ -982,7 +982,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = back),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SettingsHeader(title = currentPage?.title ?: "Настройки", onBack = back)
+            PageHeader(title = currentPage?.title ?: "Настройки", onBack = back)
             when (page) {
                 "sources" -> {
                     SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату", icon = R.drawable.ic_set_table) {
@@ -1702,7 +1702,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
             listOf(
                 Triple("Смен", shifts.toString(), IconCalendar),
                 Triple("Часов", "%.0f".format(hours), IconClock),
-                Triple("Выходных", offDays.toString(), null),
+                Triple("Выходные", offDays.toString(), null),
             ).forEach { (label, value, icon) ->
                 Row(
                     modifier = Modifier
@@ -1713,26 +1713,32 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>) {
                                 listOf(Color(0xFFFFF4EB), Color(0xFFFFDCBA)),
                             ),
                         )
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     if (icon != null) {
                         Icon(
                             icon,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     } else {
                         Image(
                             painter = painterResource(R.drawable.block_graph_sun),
                             contentDescription = null,
-                            modifier = Modifier.size(26.dp),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
-                    Column {
-                        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
                         Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                     }
                 }
@@ -2007,28 +2013,18 @@ private fun DayScreen(
     premiums: Map<String, Double>?,
     onBack: () -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(date.format(DATE_FMT)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Назад")
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    Scaffold { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 // Свайп вправо — назад.
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            PageHeader(title = date.format(DATE_FMT), onBack = onBack)
             Text("Премии за день", style = MaterialTheme.typography.titleMedium)
             if (premiums == null) {
                 Text(
@@ -2358,8 +2354,7 @@ private fun AssetBlockCard(
             painter = painterResource(decor),
             contentDescription = null,
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(y = 8.dp)
+                .align(Alignment.CenterEnd)
                 .size(40.dp),
         )
     }
