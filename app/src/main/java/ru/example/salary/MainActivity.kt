@@ -34,6 +34,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -193,7 +194,14 @@ private fun Modifier.horizontalSwipe(onSwipeLeft: () -> Unit, onSwipeRight: () -
 
 /** Цвета в стиле варианта C. Первый цвет каждого списка — по умолчанию (хранится как 0). */
 private val ACCENT_CHOICES = listOf(
-    0xFFFF7A1A.toInt(), // оранжевый (по умолчанию)
+    0xFFFF7900.toInt(), // оранжевый (по умолчанию, из ассетов)
+    0xFFFFB21A.toInt(), // жёлтый
+    0xFFF4515D.toInt(), // красный
+    0xFFEC3D9A.toInt(), // розовый
+    0xFF9560F5.toInt(), // фиолетовый
+    0xFF4565F5.toInt(), // синий
+    0xFF28B9E8.toInt(), // голубой
+)
     0xFFFFB020.toInt(), // янтарный
     0xFFFF5A5F.toInt(), // красный
     0xFFFF4FA3.toInt(), // розовый
@@ -918,7 +926,7 @@ private fun SettingsHeader(title: String, onBack: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                Icons.Filled.ArrowBack,
+                painter = painterResource(R.drawable.ic_set_back),
                 contentDescription = "Назад",
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp),
@@ -1109,7 +1117,10 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                else -> SettingsMenu(onOpen = { page = it })
+                else -> {
+                    SettingsHero()
+                    SettingsMenu(onOpen = { page = it })
+                }
             }
         }
     }
@@ -1126,6 +1137,49 @@ private val SETTINGS_PAGES = listOf(
     SettingsPageItem("tools", "Дополнительные инструменты", "Пока пусто", R.drawable.ic_set_tools),
     SettingsPageItem("about", "О приложении", "Версия и сведения", R.drawable.ic_set_about),
 )
+
+/** Верхняя карточка списка настроек: волна и знак настроек из ассетов. */
+@Composable
+private fun SettingsHero() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_set_wave),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier
+                .matchParentSize()
+                .align(Alignment.BottomStart),
+        )
+        Row(
+            modifier = Modifier.padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_set_gear_badge),
+                contentDescription = null,
+                modifier = Modifier.size(60.dp),
+            )
+            Column {
+                Text(
+                    "Настройки",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+                Text(
+                    "Таблицы, оформление и уведомления",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
 
 /** Список разделов настроек: каждая строка открывает свой экран. */
 @Composable
@@ -1153,10 +1207,11 @@ private fun SettingsMenu(onOpen: (String) -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text(
-                    "›",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Icon(
+                    painter = painterResource(R.drawable.ic_set_chevron),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
