@@ -838,24 +838,66 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "DNS",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                color = Color.White,
-            )
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .size(1.dp, 16.dp)
-                    .background(Color.White.copy(alpha = 0.6f)),
-            )
-            Text("Зарплата", style = MaterialTheme.typography.titleLarge, color = Color.White)
+        val selected = state.selected
+        if (selected != null) {
+            // Выбранный сотрудник в шапке: белый круг с инициалами и фамилия.
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .shadow(elevation = 4.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
+                        .background(Color.White, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        initials(selected.name),
+                        color = Color.Black,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        selected.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        "${selected.store} · ${selected.role}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "DNS",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                    color = Color.White,
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 8.dp)
+                        .size(1.dp, 16.dp)
+                        .background(Color.White.copy(alpha = 0.6f)),
+                )
+                Text("Зарплата", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            }
+            Box(modifier = Modifier.weight(1f))
         }
-        Box(modifier = Modifier.weight(1f))
         Box(
             modifier = Modifier
                 .size(44.dp)
@@ -1814,44 +1856,6 @@ private fun ColumnScope.EmployeeDetails(
         modifier = Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        initials(employee.name),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        employee.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontSize = 17.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    )
-                    Text(
-                        "${employee.store} · ${employee.role}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Icon(
-                    IconChevron,
-                    contentDescription = "Сменить сотрудника",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
         item {
             DesignCard(padding = 0.dp, verticalSpacing = 0.dp) {
                 Column(
