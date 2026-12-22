@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
@@ -60,6 +61,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -129,6 +131,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.example.salary.data.DayEarning
 import ru.example.salary.data.Employee
+import ru.example.salary.data.Note
+import ru.example.salary.data.NotesStore
 import ru.example.salary.data.ScheduleDay
 import ru.example.salary.data.ScheduleParser
 import java.time.LocalDate
@@ -2368,32 +2372,7 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
                 }
             }
         }
-        2 -> {
-            // Две кнопки в одну строку под шапкой: Заметки и Достижения.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Button(
-                    onClick = {},
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                ) {
-                    Text("Заметки", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                }
-                Button(
-                    onClick = {},
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                ) {
-                    Text("Достижения", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                }
-            }
-        }
+        2 -> PaymentsTab(employee = employee, schedule = state.schedule)
         else -> {
             DesignCard(padding = 20.dp, verticalSpacing = 10.dp) {
                 IconTile(IconWallet, MaterialTheme.colorScheme.primary)
@@ -2415,6 +2394,235 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
             ) {
                 Text("Открыть настройки", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             }
+        }
+    }
+}
+
+/** Вкладка «Выплаты»: переключатель «Заметки» / «Достижения» и содержимое раздела. */
+@Composable
+private fun PaymentsTab(employee: Employee, schedule: List<ScheduleDay>) {
+    val context = LocalContext.current
+    val store = remember { NotesStore(context) }
+    // По умолчанию открыта страница «Заметки» (0).
+    var section by rememberSaveable { mutableStateOf(0) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val selectedColors = ButtonDefaults.buttonColors()
+        val idleColors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+        Button(
+            onClick = { section = 0 },
+            shape = RoundedCornerShape(16.dp),
+            colors = if (section == 0) selectedColors else idleColors,
+            modifier = Modifier.weight(1f).height(48.dp),
+        ) {
+            Text("Заметки", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        }
+        Button(
+            onClick = { section = 1 },
+            shape = RoundedCornerShape(16.dp),
+            colors = if (section == 1) selectedColors else idleColors,
+            modifier = Modifier.weight(1f).height(48.dp),
+        ) {
+            Text("Достижения", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        }
+    }
+    if (section == 0) NotesSection(store) else AchievementsSection(employee, schedule)
+}
+
+@Composable
+private fun NotesSection(store: NotesStore) {
+    var notes by remember { mutableStateOf(store.load()) }
+    var draft by rememberSaveable { mutableStateOf("") }
+
+    DesignCard(padding = 16.dp, verticalSpacing = 12.dp) {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            label = { Text("Новая заметка") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp),
+            minLines = 3,
+        )
+        Button(
+            onClick = {
+                val text = draft.trim()
+                if (text.isNotEmpty()) {
+                    val now = System.currentTimeMillis()
+                    val updated = listOf(Note(now, text, now)) + notes
+                    notes = updated
+                    store.save(updated)
+                    draft = ""
+                }
+            },
+            enabled = draft.isNotBlank(),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+        ) {
+            Text("Сохранить", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        }
+    }
+
+    if (notes.isEmpty()) {
+        Text(
+            "Заметок пока нет.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    notes.forEach { note ->
+        DesignCard(padding = 14.dp, verticalSpacing = 8.dp) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale("ru"))
+                        .format(java.util.Date(note.time)),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Удалить",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.clickable {
+                        notes = notes.filter { it.id != note.id }
+                        store.save(notes)
+                    },
+                )
+            }
+            Text(note.text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+private data class Achievement(val title: String, val description: String, val unlocked: Boolean)
+
+/**
+ * Список достижений. Отмечены как полученные только те, что можно проверить по данным приложения
+ * (текущий месяц графика и текущее начисление). Остальные требуют истории, которой приложение пока не хранит.
+ */
+private fun achievementsFor(employee: Employee, schedule: List<ScheduleDay>): List<Achievement> {
+    val shifts = schedule.count { it.hours > 0 }
+    val monthFilled = schedule.size >= 28 && schedule.none { it.code.isBlank() }
+    val unlocked = listOf(
+        false, // 1. Денежный магнит — нужна история первой выплаты
+        employee.currentPay >= 10_000.0, // 2. Копилка одобряет
+        false, // 3. Денежный босс — нужна накопленная сумма за всё время
+        false, // 4. Миллионер поневоле — нужна сумма за всё время
+        false, // 5. Куда всё делось? — нужна статистика расходов
+        false, // 6. Я не проспал! — нужна история вовремя пришедших смен
+        false, // 7. Железный график — нужна история смен подряд
+        false, // 8. Ещё пять минуточек — нужна длительность смены
+        shifts >= 20, // 9. Терминатор смен
+        false, // 10. Выходные? Не слышал — нужна история дней подряд
+        shifts >= 5, // 11. Кофе мой начальник
+        false, // 12. Опять на работу?! — нужен журнал открытий
+        false, // 13. Где моя премия? — нужен журнал проверок
+        false, // 14. Рабочий скелет — нужна сумма часов за всё время
+        false, // 15. Легенда дивана — нужна история выходных
+        shifts >= 1, // 16. Первая кровь
+        monthFilled, // 17. Календарный маньяк
+        false, // 18. Машина времени — нужен журнал просмотров
+        false, // 19. Без ошибок — нужна история правок
+        false, // 20. Рекордсмен — нужна история заработка
+        false, // 21. Сверхурочный ниндзя — нужен график сверх нормы
+        false, // 22. Мастер планирования — нужен график на 3 месяца
+        false, // 23. День зарплаты — нужен журнал входов
+        false, // 24. Счётчик пошёл — нужна сумма смен за всё время
+        false, // 25. Повелитель календаря — нужен график на 365 дней
+        false, // 26. Не сегодня, начальник — нужна история выходных
+        false, // 27. Золотые руки — нужна сумма за смену
+        false, // 28. Стажёр вселенной — нужна история использования
+        false, // 29. Работа не волк — нужна сумма дней отдыха
+        false, // 30. Я здесь главный! — зависит от остальных
+    )
+    return ACHIEVEMENT_LIST.mapIndexed { i, (title, desc) ->
+        Achievement(title, desc, unlocked[i])
+    }
+}
+
+private val ACHIEVEMENT_LIST = listOf(
+    "Денежный магнит" to "Получить первую зарплату в приложении.",
+    "Копилка одобряет" to "Накопить 10 000 ₽.",
+    "Денежный босс" to "Заработать 100 000 ₽ суммарно.",
+    "Миллионер поневоле" to "Заработать 1 000 000 ₽ за всё время.",
+    "Куда всё делось?" to "Посмотреть статистику расходов после получения зарплаты.",
+    "Я не проспал!" to "Прийти на смену вовремя 5 раз подряд.",
+    "Железный график" to "Отработать 10 смен подряд.",
+    "Ещё пять минуточек" to "Отработать 12-часовую смену.",
+    "Терминатор смен" to "Отработать 20 смен за месяц.",
+    "Выходные? Не слышал" to "Отработать 7 дней подряд.",
+    "Кофе мой начальник" to "Добавить 5 рабочих смен в график.",
+    "Опять на работу?!" to "Открыть приложение в день смены.",
+    "Где моя премия?" to "Проверить начисления 10 раз за месяц.",
+    "Рабочий скелет" to "Набрать 200 рабочих часов.",
+    "Легенда дивана" to "Провести все выходные без рабочих смен.",
+    "Первая кровь" to "Добавить первую смену.",
+    "Календарный маньяк" to "Заполнить график на целый месяц.",
+    "Машина времени" to "Просмотреть график на следующий месяц.",
+    "Без ошибок" to "30 дней без исправления записей о сменах.",
+    "Рекордсмен" to "Установить личный рекорд по заработку за месяц.",
+    "Сверхурочный ниндзя" to "Отработать 50 часов сверх обычного графика.",
+    "Мастер планирования" to "Заполнить график на 3 месяца вперёд.",
+    "День зарплаты" to "Зайти в приложение в день выплаты зарплаты.",
+    "Счётчик пошёл" to "Отработать 100 смен за всё время.",
+    "Повелитель календаря" to "Заполнить 365 дней графика.",
+    "Не сегодня, начальник" to "Получить 10 выходных подряд.",
+    "Золотые руки" to "Заработать максимальную сумму за одну смену.",
+    "Стажёр вселенной" to "Пользоваться приложением 30 дней.",
+    "Работа не волк" to "Накопить 100 дней отдыха суммарно.",
+    "Я здесь главный!" to "Открыть все остальные 29 достижений.",
+)
+
+@Composable
+private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>) {
+    val items = achievementsFor(employee, schedule)
+    val got = items.count { it.unlocked }
+    Text(
+        "Получено $got из ${items.size}",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    items.forEach { a ->
+        DesignCard(padding = 14.dp, verticalSpacing = 4.dp) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_set_about),
+                    contentDescription = null,
+                    tint = if (a.unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    a.title,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+                Text(
+                    if (a.unlocked) "Получено" else "Не получено",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (a.unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                a.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
