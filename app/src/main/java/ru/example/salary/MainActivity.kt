@@ -578,6 +578,8 @@ private fun NotificationsContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(top = 4.dp)
+                .height(88.dp)
                 .shadow(
                     elevation = 14.dp,
                     shape = RoundedCornerShape(24.dp),
@@ -835,6 +837,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
+            .height(88.dp)
             .shadow(
                     elevation = 14.dp,
                     shape = RoundedCornerShape(24.dp),
@@ -997,6 +1000,7 @@ private fun PageHeader(title: String, onBack: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
+            .height(88.dp)
             .shadow(
                     elevation = 14.dp,
                     shape = RoundedCornerShape(24.dp),
@@ -1555,6 +1559,7 @@ private fun MonthScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp)
+                .height(88.dp)
                 .shadow(
                         elevation = 14.dp,
                         shape = RoundedCornerShape(24.dp),
