@@ -33,7 +33,7 @@ class AppSettings(context: Context) {
 
     /** Время начала и окончания смен. Формат HH:mm. */
     var shift1Start: String
-        get() = prefs.getString(K_SHIFT1_START, "09:00") ?: "09:00"
+        get() = prefs.getString(K_SHIFT1_START, "10:00") ?: "10:00"
         set(value) = prefs.edit().putString(K_SHIFT1_START, value).apply()
     var shift1End: String
         get() = prefs.getString(K_SHIFT1_END, "19:00") ?: "19:00"
