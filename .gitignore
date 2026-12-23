@@ -1,0 +1,15 @@
+# Сборка и служебные папки
+build/
+.gradle/
+.idea/
+local.properties
+*.iml
+
+# Таблицы с данными не храним в репозитории
+*.xlsx
+*.xls
+*.csv
+
+# Ключи подписи
+*.jks
+*.keystore

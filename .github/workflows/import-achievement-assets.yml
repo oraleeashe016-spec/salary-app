@@ -1,0 +1,70 @@
+name: Import achievement WebP assets
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+
+jobs:
+  import-assets:
+    if: >-
+      github.event.issue.pull_request == null &&
+      github.event.comment.user.login == github.repository_owner &&
+      contains(github.event.comment.body, 'github.com/user-attachments/files/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download and validate the uploaded archive
+        id: assets
+        env:
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        run: |
+          python - <<'PY'
+          import os, re, urllib.request, zipfile, tempfile
+          body = os.environ["COMMENT_BODY"]
+          matches = re.findall(r'https://github\.com/user-attachments/files/[^\s)>]+', body)
+          if not matches:
+              raise SystemExit("No GitHub uploaded-file URL found in the comment.")
+          url = matches[0].rstrip('.,;')
+          if not url.lower().endswith('.zip'):
+              raise SystemExit("The attached file must be a ZIP archive.")
+          archive = "/tmp/achievement-assets.zip"
+          req = urllib.request.Request(url, headers={"User-Agent": "salary-app-assets-import"})
+          with urllib.request.urlopen(req, timeout=60) as response, open(archive, "wb") as out:
+              out.write(response.read())
+          expected = {f"ach_{i:02d}.webp" for i in range(1, 31)}
+          with zipfile.ZipFile(archive) as z:
+              files = [n for n in z.namelist() if not n.endswith("/")]
+              basenames = [os.path.basename(n) for n in files]
+              actual = {n for n in basenames if re.fullmatch(r"ach_\d{2}\.webp", n)}
+              if actual != expected:
+                  raise SystemExit(f"Archive must contain exactly ach_01.webp through ach_30.webp; found {len(actual)} matching files.")
+              if len(files) != 30:
+                  raise SystemExit(f"Archive must contain exactly 30 files; found {len(files)}.")
+              target = "app/src/main/res/drawable-nodpi"
+              os.makedirs(target, exist_ok=True)
+              for name in expected:
+                  matches = [n for n in files if os.path.basename(n) == name]
+                  with z.open(matches[0]) as src, open(os.path.join(target, name), "wb") as dst:
+                      dst.write(src.read())
+          print("Validated and extracted 30 WebP assets.")
+          PY
+
+      - name: Replace old PNG assets and commit
+        run: |
+          set -e
+          for i in $(seq -w 1 30); do
+            rm -f "app/src/main/res/drawable-nodpi/ach_${i}.png"
+          done
+          test "$(find app/src/main/res/drawable-nodpi -maxdepth 1 -type f -name 'ach_*.webp' | wc -l)" -eq 30
+          git add app/src/main/res/drawable-nodpi/ach_*.png app/src/main/res/drawable-nodpi/ach_*.webp || true
+          git add -u app/src/main/res/drawable-nodpi
+          git diff --cached --quiet && { echo "No asset changes detected."; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Replace achievement images with WebP assets"
+          git push
