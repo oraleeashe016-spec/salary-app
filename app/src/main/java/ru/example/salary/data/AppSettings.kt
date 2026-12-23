@@ -31,6 +31,28 @@ class AppSettings(context: Context) {
         get() = prefs.getInt(K_INTERVAL, 3)
         set(value) = prefs.edit().putInt(K_INTERVAL, value).apply()
 
+    /** Время начала и окончания смен. Формат HH:mm. */
+    var shift1Start: String
+        get() = prefs.getString(K_SHIFT1_START, "09:00") ?: "09:00"
+        set(value) = prefs.edit().putString(K_SHIFT1_START, value).apply()
+    var shift1End: String
+        get() = prefs.getString(K_SHIFT1_END, "19:00") ?: "19:00"
+        set(value) = prefs.edit().putString(K_SHIFT1_END, value).apply()
+
+    var shift2Start: String
+        get() = prefs.getString(K_SHIFT2_START, "12:00") ?: "12:00"
+        set(value) = prefs.edit().putString(K_SHIFT2_START, value).apply()
+    var shift2End: String
+        get() = prefs.getString(K_SHIFT2_END, "21:00") ?: "21:00"
+        set(value) = prefs.edit().putString(K_SHIFT2_END, value).apply()
+
+    var shiftPsStart: String
+        get() = prefs.getString(K_SHIFT_PS_START, "09:00") ?: "09:00"
+        set(value) = prefs.edit().putString(K_SHIFT_PS_START, value).apply()
+    var shiftPsEnd: String
+        get() = prefs.getString(K_SHIFT_PS_END, "21:00") ?: "21:00"
+        set(value) = prefs.edit().putString(K_SHIFT_PS_END, value).apply()
+
     var notifyNewData: Boolean
         get() = prefs.getBoolean(K_NOTIFY, true)
         set(value) = prefs.edit().putBoolean(K_NOTIFY, value).apply()
@@ -88,6 +110,12 @@ class AppSettings(context: Context) {
         const val K_AUTO = "auto_update"
         const val K_INTERVAL = "interval_hours"
         const val K_NOTIFY = "notify_new_data"
+        const val K_SHIFT1_START = "shift_1_start"
+        const val K_SHIFT1_END = "shift_1_end"
+        const val K_SHIFT2_START = "shift_2_start"
+        const val K_SHIFT2_END = "shift_2_end"
+        const val K_SHIFT_PS_START = "shift_ps_start"
+        const val K_SHIFT_PS_END = "shift_ps_end"
         const val K_LAST = "last_values"
         const val K_OFFLINE = "offline_mode"
         const val K_THEME = "theme_mode"
