@@ -1903,12 +1903,23 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                         style = MaterialTheme.typography.labelSmall,
                         color = if (offset >= 5) Color(0xFFD9342B) else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Text(
-                        "${date.dayOfMonth}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (isToday) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                if (isToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                else Color.Transparent
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "${date.dayOfMonth}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isToday) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                            color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
