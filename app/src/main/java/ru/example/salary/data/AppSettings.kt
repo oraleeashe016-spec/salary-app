@@ -50,8 +50,13 @@ class AppSettings(context: Context) {
         get() = prefs.getString(K_SHIFT_PS_START, "09:00") ?: "09:00"
         set(value) = prefs.edit().putString(K_SHIFT_PS_START, value).apply()
     var shiftPsEnd: String
-        get() = prefs.getString(K_SHIFT_PS_END, "21:00") ?: "21:00"
+        get() = prefs.getString(K_SHIFT_PS_END, "20:00") ?: "20:00"
         set(value) = prefs.edit().putString(K_SHIFT_PS_END, value).apply()
+
+    /** Время последнего сохранения настроек смен. */
+    var shiftTimesUpdatedAt: Long
+        get() = prefs.getLong(K_SHIFT_TIMES_UPDATED, 0L)
+        set(value) = prefs.edit().putLong(K_SHIFT_TIMES_UPDATED, value).apply()
 
     var notifyNewData: Boolean
         get() = prefs.getBoolean(K_NOTIFY, true)
@@ -116,6 +121,7 @@ class AppSettings(context: Context) {
         const val K_SHIFT2_END = "shift_2_end"
         const val K_SHIFT_PS_START = "shift_ps_start"
         const val K_SHIFT_PS_END = "shift_ps_end"
+        const val K_SHIFT_TIMES_UPDATED = "shift_times_updated"
         const val K_LAST = "last_values"
         const val K_OFFLINE = "offline_mode"
         const val K_THEME = "theme_mode"
