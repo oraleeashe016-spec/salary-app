@@ -72,11 +72,20 @@ object SalaryParser {
 }
 
 object SheetRepository {
-    private val idRegex = Regex("/spreadsheets/d/([A-Za-z0-9_-]+)")
+    private val pathIdRegex = Regex("/spreadsheets/d/([A-Za-z0-9_-]+)")
+    private val queryIdRegex = Regex("[?&]id=([A-Za-z0-9_-]+)")
+    private val rawIdRegex = Regex("^[A-Za-z0-9_-]{20,}$")
 
-    /** Ссылка вида .../spreadsheets/d/ID/edit?... -> ссылка на экспорт всей книги в xlsx. */
+    /**
+     * Поддерживает полную ссылку Google Sheets, ссылку Drive с параметром id
+     * и отдельно скопированный ID таблицы.
+     */
     fun exportUrl(link: String): String? {
-        val id = idRegex.find(link.trim())?.groupValues?.get(1) ?: return null
+        val clean = link.trim().trim('"', '\'')
+        val id = pathIdRegex.find(clean)?.groupValues?.get(1)
+            ?: queryIdRegex.find(clean)?.groupValues?.get(1)
+            ?: clean.takeIf { rawIdRegex.matches(it) }
+            ?: return null
         return "https://docs.google.com/spreadsheets/d/$id/export?format=xlsx"
     }
 
@@ -84,18 +93,37 @@ object SheetRepository {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 30_000
-            // Вся книга экспортируется целиком и может грузиться долго.
             conn.readTimeout = 180_000
             conn.instanceFollowRedirects = true
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) SalaryApp/1.0")
+            conn.setRequestProperty("Accept", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*")
             val code = conn.responseCode
             if (code !in 200..299) {
-                throw IllegalStateException("Сервер ответил кодом $code. Проверьте ссылку.")
+                throw IllegalStateException("Google ответил кодом $code. Проверьте доступ к таблице.")
             }
-            val bytes = conn.inputStream.use { it.readBytes() }
-            // xlsx — это zip, он начинается с букв «PK». Если пришла HTML-страница, доступа нет.
+            val maxBytes = 40L * 1024 * 1024
+            val declared = conn.contentLengthLong
+            if (declared > maxBytes) {
+                throw IllegalStateException("Файл таблицы больше 40 МБ. Уменьшите размер таблицы.")
+            }
+            val out = java.io.ByteArrayOutputStream()
+            conn.inputStream.use { input ->
+                val buffer = ByteArray(16 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > maxBytes) {
+                        throw IllegalStateException("Файл таблицы больше 40 МБ. Уменьшите размер таблицы.")
+                    }
+                    out.write(buffer, 0, count)
+                }
+            }
+            val bytes = out.toByteArray()
             if (bytes.size < 2 || bytes[0] != 'P'.code.toByte() || bytes[1] != 'K'.code.toByte()) {
                 throw IllegalStateException(
-                    "Таблица не открылась. Откройте доступ: «Все, у кого есть ссылка, — читатель»."
+                    "Google не отдал файл таблицы. Проверьте доступ «Все, у кого есть ссылка, — читатель» и правильность ссылки."
                 )
             }
             return bytes
