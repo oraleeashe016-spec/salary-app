@@ -2702,7 +2702,7 @@ private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>)
                         contentScale = ContentScale.Fit,
                         colorFilter = if (a.unlocked) null else grayFilter,
                         alpha = if (a.unlocked) 1f else 0.5f,
-                        modifier = Modifier.fillMaxSize().padding(2.dp),
+                        modifier = Modifier.size(width = 92.dp, height = 62.dp),
                     )
                 }
                 Column(
