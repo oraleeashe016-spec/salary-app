@@ -1264,52 +1264,53 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         title = "Дополнительные инструменты",
                         hint = "Настройка рабочего времени смен",
                         icon = R.drawable.ic_set_tools,
+                        cardPadding = 12.dp,
+                        cardSpacing = 9.dp,
                     ) {
-                        Text(
-                            "Укажите время начала и окончания. Длительность рассчитается автоматически.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        ShiftTimeSettingRow(
-                            title = "1-я смена (I)",
-                            start = shift1Start,
-                            end = shift1End,
-                            onStart = { shift1Start = it },
-                            onEnd = { shift1End = it },
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
-                        ShiftTimeSettingRow(
-                            title = "2-я смена (II)",
-                            start = shift2Start,
-                            end = shift2End,
-                            onStart = { shift2Start = it },
-                            onEnd = { shift2End = it },
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
-                        ShiftTimeSettingRow(
-                            title = "Полная смена (ПС)",
-                            start = shiftPsStart,
-                            end = shiftPsEnd,
-                            onStart = { shiftPsStart = it },
-                            onEnd = { shiftPsEnd = it },
-                        )
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(12.dp),
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text("ⓘ", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge)
+                                Text("ⓘ", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(
-                                    "Время смен используется для расчёта отработанных часов в разделе «График» и статистике выплат.",
+                                    "Время смен используется для расчёта часов в графике и статистике выплат.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
+                        ShiftTimeSettingRow(
+                            badge = "I",
+                            tint = Color(0xFFFFF0DE),
+                            title = "1-я смена",
+                            start = shift1Start,
+                            end = shift1End,
+                            onStart = { shift1Start = it },
+                            onEnd = { shift1End = it },
+                        )
+                        ShiftTimeSettingRow(
+                            badge = "II",
+                            tint = Color(0xFFF0EAFE),
+                            title = "2-я смена",
+                            start = shift2Start,
+                            end = shift2End,
+                            onStart = { shift2Start = it },
+                            onEnd = { shift2End = it },
+                        )
+                        ShiftTimeSettingRow(
+                            badge = "ПС",
+                            tint = Color(0xFFE5F0FF),
+                            title = "Полная смена",
+                            start = shiftPsStart,
+                            end = shiftPsEnd,
+                            onStart = { shiftPsStart = it },
+                            onEnd = { shiftPsEnd = it },
+                        )
                         Button(
                             onClick = {
                                 vm.setShiftTimes(
@@ -1319,35 +1320,36 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                                 )
                             },
                             enabled = shiftsChanged,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         ) {
-                            Text(if (shiftsChanged) "Сохранить время смен" else "✓  Время смен сохранено")
+                            Text(if (shiftsChanged) "✓  Сохранить время смен" else "✓  Время смен сохранено")
                         }
                         Surface(
-                            color = if (shiftsChanged) MaterialTheme.colorScheme.primary.copy(alpha = 0.09f)
-                                else Color(0xFFE7F6E9),
-                            shape = RoundedCornerShape(14.dp),
+                            color = if (shiftsChanged) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                                else Color(0xFFE5F4E6),
+                            shape = RoundedCornerShape(12.dp),
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
                                     if (shiftsChanged) "●" else "✓",
                                     color = if (shiftsChanged) MaterialTheme.colorScheme.primary else Color(0xFF16852A),
                                 )
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
                                         if (shiftsChanged) "Есть несохранённые изменения"
                                         else "Настройки сохранены",
-                                        style = MaterialTheme.typography.labelLarge,
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = if (shiftsChanged) MaterialTheme.colorScheme.primary else Color(0xFF16852A),
                                     )
                                     Text(
-                                        if (shiftsChanged) "Сохраните изменения, чтобы применить их к графику."
+                                        if (shiftsChanged) "Сохраните, чтобы применить изменения."
                                         else if (state.shiftTimesUpdatedAt > 0L) "Обновлено ${state.shiftTimesUpdatedAt.formatTime()}"
-                                        else "Время смен сохранено на этом телефоне",
+                                        else "Сохранено на этом телефоне",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -1360,10 +1362,10 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                                 shift2Start = "12:00"; shift2End = "21:00"
                                 shiftPsStart = "09:00"; shiftPsEnd = "20:00"
                             },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().height(40.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         ) {
-                            Text("↻  Вернуть стандартные значения")
+                            Text("↻  Вернуть стандартные значения", style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
@@ -1387,6 +1389,8 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
 
 @Composable
 private fun ShiftTimeSettingRow(
+    badge: String,
+    tint: Color,
     title: String,
     start: String,
     end: String,
@@ -1403,46 +1407,68 @@ private fun ShiftTimeSettingRow(
         if (rest == 0L) "$hours ч" else "$hours ч $rest мин"
     }.getOrDefault("Проверьте время")
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+    Surface(color = tint, shape = RoundedCornerShape(13.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Surface(
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f),
-                shape = RoundedCornerShape(50),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                Box(
+                    modifier = Modifier.size(28.dp).background(
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                        RoundedCornerShape(8.dp),
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        badge,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Text(
-                    duration,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.labelLarge,
+                    title,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                )
+                Text(
+                    "◷  $duration",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            ShiftTimePickerField("Начало", start, onStart, Modifier.weight(1f))
-            ShiftTimePickerField("Окончание", end, onEnd, Modifier.weight(1f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                ShiftTimePickerField(null, start, onStart, Modifier.weight(1f))
+                Text("–", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ShiftTimePickerField(null, end, onEnd, Modifier.weight(1f))
+            }
         }
     }
 }
 
 @Composable
 private fun ShiftTimePickerField(
-    label: String,
+    label: String?,
     value: String,
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val initial = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.of(9, 0))
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (label != null) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         OutlinedButton(
             onClick = {
                 TimePickerDialog(
@@ -1453,11 +1479,11 @@ private fun ShiftTimePickerField(
                     true,
                 ).show()
             },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(42.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
+            shape = RoundedCornerShape(11.dp),
         ) {
-            Text("◷  $value", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text("◷  $value", style = MaterialTheme.typography.titleSmall, maxLines = 1)
         }
     }
 }
@@ -1550,6 +1576,8 @@ private fun SettingsGroup(
     title: String,
     hint: String? = null,
     icon: Int? = null,
+    cardPadding: Dp = 16.dp,
+    cardSpacing: Dp = 12.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1590,7 +1618,7 @@ private fun SettingsGroup(
                 }
             }
         }
-        DesignCard(verticalSpacing = 12.dp, padding = 16.dp, content = content)
+        DesignCard(verticalSpacing = cardSpacing, padding = cardPadding, content = content)
     }
 }
 
