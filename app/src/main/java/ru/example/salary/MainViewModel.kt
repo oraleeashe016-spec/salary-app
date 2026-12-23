@@ -205,27 +205,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(notifyNewData = enabled) }
     }
 
-    /** Сохраняет время выбранной смены и пересчитывает часы в загруженном графике. */
-    fun setShiftTime(shift: String, isStart: Boolean, value: String) {
-        val clean = value.trim()
-        val valid = runCatching { java.time.LocalTime.parse(clean) }.isSuccess
-        if (!valid) return
-        when (shift) {
-            "I" -> if (isStart) settings.shift1Start = clean else settings.shift1End = clean
-            "II" -> if (isStart) settings.shift2Start = clean else settings.shift2End = clean
-            "ПС" -> if (isStart) settings.shiftPsStart = clean else settings.shiftPsEnd = clean
-            else -> return
-        }
+    /** Сохраняет все интервалы смен и пересчитывает загруженный график. */
+    fun setShiftTimes(
+        shift1Start: String, shift1End: String,
+        shift2Start: String, shift2End: String,
+        shiftPsStart: String, shiftPsEnd: String,
+    ) {
+        val values = listOf(shift1Start, shift1End, shift2Start, shift2End, shiftPsStart, shiftPsEnd)
+        if (values.any { runCatching { java.time.LocalTime.parse(it.trim()) }.isFailure }) return
+        settings.shift1Start = shift1Start.trim()
+        settings.shift1End = shift1End.trim()
+        settings.shift2Start = shift2Start.trim()
+        settings.shift2End = shift2End.trim()
+        settings.shiftPsStart = shiftPsStart.trim()
+        settings.shiftPsEnd = shiftPsEnd.trim()
         _state.update {
-            when (shift) {
-                "I" -> it.copy(shift1Start = settings.shift1Start, shift1End = settings.shift1End)
-                "II" -> it.copy(shift2Start = settings.shift2Start, shift2End = settings.shift2End)
-                else -> it.copy(shiftPsStart = settings.shiftPsStart, shiftPsEnd = settings.shiftPsEnd)
-            }
+            it.copy(
+                shift1Start = settings.shift1Start, shift1End = settings.shift1End,
+                shift2Start = settings.shift2Start, shift2End = settings.shift2End,
+                shiftPsStart = settings.shiftPsStart, shiftPsEnd = settings.shiftPsEnd,
+            )
         }
         loadSchedule()
     }
-
 
     fun setOfflineMode(enabled: Boolean) {
         settings.offlineMode = enabled
