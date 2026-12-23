@@ -43,7 +43,7 @@ object XlsxReader {
     }
 
     private fun unzip(bytes: ByteArray): Map<String, ByteArray> {
-        require(bytes.size <= MAX_ARCHIVE_BYTES) { "Файл таблицы слишком большой" }
+        require(bytes.size <= MAX_ARCHIVE_BYTES) { "Файл XLSX превышает лимит 40 МБ" }
         val map = HashMap<String, ByteArray>()
         var total = 0L
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
@@ -52,7 +52,7 @@ object XlsxReader {
                 if (!entry.isDirectory) {
                     val data = readLimited(zip, MAX_ENTRY_BYTES)
                     total += data.size
-                    require(total <= MAX_TOTAL_BYTES) { "Таблица распаковывается слишком большой" }
+                    require(total <= MAX_TOTAL_BYTES) { "Таблица слишком большая после распаковки (лимит 100 МБ)" }
                     map[entry.name] = data
                 }
                 entry = zip.nextEntry
@@ -70,15 +70,15 @@ object XlsxReader {
             val n = zip.read(buf)
             if (n < 0) break
             read += n
-            require(read <= limit) { "Запись таблицы слишком большая" }
+            require(read <= limit) { "Одна из частей XLSX превышает безопасный лимит 32 МБ" }
             out.write(buf, 0, n)
         }
         return out.toByteArray()
     }
 
-    private const val MAX_ARCHIVE_BYTES = 20L * 1024 * 1024
-    private const val MAX_ENTRY_BYTES = 10L * 1024 * 1024
-    private const val MAX_TOTAL_BYTES = 60L * 1024 * 1024
+    private const val MAX_ARCHIVE_BYTES = 40L * 1024 * 1024
+    private const val MAX_ENTRY_BYTES = 32L * 1024 * 1024
+    private const val MAX_TOTAL_BYTES = 100L * 1024 * 1024
 
     private fun parseSharedStrings(xml: ByteArray?): List<String> {
         if (xml == null) return emptyList()
