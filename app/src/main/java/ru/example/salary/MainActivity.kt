@@ -1391,40 +1391,15 @@ private fun ShiftTimeSettingRow(
     onStart: (String) -> Unit,
     onEnd: (String) -> Unit,
 ) {
-    fun durationLabel(): String {
-        val from = runCatching { LocalTime.parse(start) }.getOrNull() ?: return "Проверьте время"
-        val to = runCatching { LocalTime.parse(end) }.getOrNull() ?: return "Проверьте время"
+    val duration = runCatching {
+        val from = LocalTime.parse(start)
+        val to = LocalTime.parse(end)
         var minutes = Duration.between(from, to).toMinutes()
         if (minutes <= 0) minutes += 24 * 60
         val hours = minutes / 60
         val rest = minutes % 60
-        return if (rest == 0L) "$hours ч" else "$hours ч $rest мин"
-    }
-
-    val context = LocalContext.current
-    @Composable
-    fun timeField(label: String, value: String, onPick: (String) -> Unit) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedButton(
-                onClick = {
-                    val initial = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.of(9, 0))
-                    TimePickerDialog(
-                        context,
-                        { _, hour, minute -> onPick(String.format(Locale.ROOT, "%02d:%02d", hour, minute)) },
-                        initial.hour,
-                        initial.minute,
-                        true,
-                    ).show()
-                },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Text("◷  $value", style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            }
-        }
-    }
+        if (rest == 0L) "$hours ч" else "$hours ч $rest мин"
+    }.getOrDefault("Проверьте время")
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -1438,7 +1413,7 @@ private fun ShiftTimeSettingRow(
                 shape = RoundedCornerShape(50),
             ) {
                 Text(
-                    durationLabel(),
+                    duration,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge,
@@ -1449,8 +1424,38 @@ private fun ShiftTimeSettingRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            timeField("Начало", start, onStart)
-            timeField("Окончание", end, onEnd)
+            ShiftTimePickerField("Начало", start, onStart, Modifier.weight(1f))
+            ShiftTimePickerField("Окончание", end, onEnd, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ShiftTimePickerField(
+    label: String,
+    value: String,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val initial = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.of(9, 0))
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedButton(
+            onClick = {
+                TimePickerDialog(
+                    context,
+                    { _, hour, minute -> onPick(String.format(Locale.ROOT, "%02d:%02d", hour, minute)) },
+                    initial.hour,
+                    initial.minute,
+                    true,
+                ).show()
+            },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("◷  $value", style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
     }
 }
