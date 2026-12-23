@@ -72,7 +72,7 @@ object SalaryParser {
 }
 
 object SheetRepository {
-    private val pathIdRegex = Regex("/spreadsheets/d/([A-Za-z0-9_-]+)")
+    private val pathIdRegex = Regex("/spreadsheets/(?:u/\\d+/)?d/([A-Za-z0-9_-]+)")
     private val queryIdRegex = Regex("[?&]id=([A-Za-z0-9_-]+)")
     private val rawIdRegex = Regex("^[A-Za-z0-9_-]{20,}$")
 
