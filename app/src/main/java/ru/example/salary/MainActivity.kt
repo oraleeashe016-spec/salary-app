@@ -1125,6 +1125,23 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         ) {
                             Text(if (state.loading) "Обновляем…" else "Сохранить и обновить")
                         }
+                        state.error?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        Text(
+                            when {
+                                state.loading -> "Обновление данных…"
+                                state.dataTime == null -> "Данные ещё не загружены"
+                                state.offline -> "Офлайн · последние данные ${state.dataTime.formatTime()}"
+                                else -> "Обновлено ${state.dataTime.formatTime()}"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
 
                     SettingsGroup(title = "График", hint = "Откуда брать смены и часы по дням", icon = R.drawable.ic_set_schedule) {
