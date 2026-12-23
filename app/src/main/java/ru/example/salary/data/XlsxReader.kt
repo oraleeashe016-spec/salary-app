@@ -50,10 +50,25 @@ object XlsxReader {
             var entry = zip.nextEntry
             while (entry != null) {
                 if (!entry.isDirectory) {
-                    val data = readLimited(zip, MAX_ENTRY_BYTES)
-                    total += data.size
-                    require(total <= MAX_TOTAL_BYTES) { "Таблица слишком большая после распаковки (лимит 100 МБ)" }
-                    map[entry.name] = data
+                    // Google Sheets XLSX может содержать тяжёлые картинки, стили,
+                    // миниатюры и прочие служебные ресурсы. Для зарплаты и графика
+                    // нужны только XML книги, связи листов, общие строки и сами листы.
+                    val name = entry.name.replace('\\\\', '/')
+                    val required = name == "xl/workbook.xml" ||
+                        name == "xl/_rels/workbook.xml.rels" ||
+                        name == "xl/sharedStrings.xml" ||
+                        name.startsWith("xl/worksheets/") && name.endsWith(".xml")
+                    if (required) {
+                        val data = readLimited(zip, MAX_ENTRY_BYTES)
+                        total += data.size
+                        require(total <= MAX_TOTAL_BYTES) {
+                            "Данные листов таблицы превышают безопасный лимит 100 МБ"
+                        }
+                        map[name] = data
+                    } else {
+                        // Пропускаем ненужные записи, не распаковывая их в память.
+                        zip.closeEntry()
+                    }
                 }
                 entry = zip.nextEntry
             }
@@ -70,15 +85,15 @@ object XlsxReader {
             val n = zip.read(buf)
             if (n < 0) break
             read += n
-            require(read <= limit) { "Одна из частей XLSX превышает безопасный лимит 32 МБ" }
+            require(read <= limit) { "Одна из необходимых XML-частей XLSX превышает безопасный лимит 64 МБ" }
             out.write(buf, 0, n)
         }
         return out.toByteArray()
     }
 
     private const val MAX_ARCHIVE_BYTES = 40L * 1024 * 1024
-    private const val MAX_ENTRY_BYTES = 32L * 1024 * 1024
-    private const val MAX_TOTAL_BYTES = 100L * 1024 * 1024
+    private const val MAX_ENTRY_BYTES = 64L * 1024 * 1024
+    private const val MAX_TOTAL_BYTES = 160L * 1024 * 1024
 
     private fun parseSharedStrings(xml: ByteArray?): List<String> {
         if (xml == null) return emptyList()
