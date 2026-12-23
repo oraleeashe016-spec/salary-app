@@ -1894,13 +1894,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(vertical = 4.dp)
-                        .then(
-                            if (isToday) Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFFFF1E6))
-                            else Modifier
-                        ),
+                        .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
@@ -1926,10 +1920,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(
-                                if (isShift) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                                else Color(0xFFE8E8EC)
-                                    ),
+                                    .background(Color(0xFFE8E8EC)),
                                 contentAlignment = Alignment.Center,
                             ) {
                         Text(
