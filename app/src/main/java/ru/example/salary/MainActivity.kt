@@ -1110,7 +1110,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 .verticalScroll(rememberScrollState())
                 // Свайп вправо — назад.
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = back),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PageHeader(
                 title = currentPage?.title ?: "Настройки",
@@ -1319,19 +1319,9 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                                 )
                             },
                             enabled = shiftsChanged,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {
-                            Text("✓  Сохранить время смен")
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                shift1Start = "10:00"; shift1End = "19:00"
-                                shift2Start = "12:00"; shift2End = "21:00"
-                                shiftPsStart = "09:00"; shiftPsEnd = "20:00"
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("↻  Вернуть стандартные значения")
+                            Text(if (shiftsChanged) "Сохранить время смен" else "✓  Время смен сохранено")
                         }
                         Surface(
                             color = if (shiftsChanged) MaterialTheme.colorScheme.primary.copy(alpha = 0.09f)
@@ -1339,7 +1329,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                             shape = RoundedCornerShape(14.dp),
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
@@ -1347,7 +1337,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                                     if (shiftsChanged) "●" else "✓",
                                     color = if (shiftsChanged) MaterialTheme.colorScheme.primary else Color(0xFF16852A),
                                 )
-                                Column {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         if (shiftsChanged) "Есть несохранённые изменения"
                                         else "Настройки сохранены",
@@ -1364,6 +1354,17 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                                 }
                             }
                         }
+                        OutlinedButton(
+                            onClick = {
+                                shift1Start = "10:00"; shift1End = "19:00"
+                                shift2Start = "12:00"; shift2End = "21:00"
+                                shiftPsStart = "09:00"; shiftPsEnd = "20:00"
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Text("↻  Вернуть стандартные значения")
+                        }
                     }
                 }
                 "about" -> SettingsGroup(
@@ -1379,6 +1380,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 }
                 else -> SettingsMenu(onOpen = { page = it })
             }
+            Spacer(modifier = Modifier.height(28.dp))
         }
     }
 }
