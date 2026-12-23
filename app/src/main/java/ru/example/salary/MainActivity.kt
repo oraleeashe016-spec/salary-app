@@ -1269,7 +1269,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         icon = R.drawable.ic_set_tools, cardPadding = 10.dp, cardSpacing = 7.dp) {
                         Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), shape = RoundedCornerShape(11.dp)) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("ⓘ", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(IconInfo, contentDescription = "Информация", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
                                 Text("Время смен используется для расчёта часов в графике и статистике выплат.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -1279,12 +1279,20 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         Button(onClick = { vm.setShiftTimes(shift1Start, shift1End, shift2Start, shift2End, shiftPsStart, shiftPsEnd) },
                             enabled = true, modifier = Modifier.fillMaxWidth().height(42.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 5.dp), shape = RoundedCornerShape(13.dp)) {
-                            Text("✓  Сохранить время смен", style = MaterialTheme.typography.labelLarge)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Icon(IconCheck, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                                Text("Сохранить время смен", style = MaterialTheme.typography.labelLarge)
+                            }
                         }
                         Surface(color = if (shiftsChanged) Color(0xFFFFF4E5) else Color(0xFFE6F4E7), shape = RoundedCornerShape(11.dp)) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Box(Modifier.size(30.dp).background(if (shiftsChanged) Color(0xFFFFE6C7) else Color(0xFF16852A), CircleShape), contentAlignment = Alignment.Center) {
-                                    Text(if (shiftsChanged) "!" else "✓", color = if (shiftsChanged) Color(0xFFB96800) else Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                                    Icon(
+                                        if (shiftsChanged) IconInfo else IconCheck,
+                                        contentDescription = if (shiftsChanged) "Есть несохранённые изменения" else "Сохранено",
+                                        tint = if (shiftsChanged) Color(0xFFB96800) else Color.White,
+                                        modifier = Modifier.size(21.dp),
+                                    )
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(if (shiftsChanged) "Есть несохранённые изменения" else "Настройки сохранены", style = MaterialTheme.typography.labelMedium, color = if (shiftsChanged) Color(0xFF9A5A13) else Color(0xFF16852A))
@@ -1298,10 +1306,12 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                             OutlinedButton(onClick = {
                                 shift1Start = "10:00"; shift1End = "19:00"; shift2Start = "12:00"; shift2End = "20:00"; shiftPsStart = "09:00"; shiftPsEnd = "20:00"
                             }, modifier = Modifier.weight(1f).height(36.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 2.dp), shape = RoundedCornerShape(11.dp)) {
-                                Text("↻  Вернуть стандартные", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                Icon(IconReset, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                Text("Вернуть стандартные", style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             }
                             OutlinedButton(onClick = { showShiftHelp = true }, modifier = Modifier.weight(1f).height(36.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 2.dp), shape = RoundedCornerShape(11.dp)) {
-                                Text("ⓘ  Справка", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                Icon(IconHelp, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                Text("Справка", style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             }
                         }
                         Text("Пример: 1-я смена · 10:00–19:00 = 9 часов.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1345,7 +1355,8 @@ private fun ShiftTimeSettingRow(badge: String, tint: Color, title: String, start
                     Text(badge, style = MaterialTheme.typography.labelSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 }
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                Text("◷  $duration", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                Icon(IconClock, contentDescription = "Продолжительность", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp))
+                Text(duration, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ShiftTimePickerField(start, onStart, Modifier.weight(1f))
@@ -1364,11 +1375,11 @@ private fun ShiftTimePickerField(value: String, onPick: (String) -> Unit, modifi
         TimePickerDialog(context, { _, hour, minute -> onPick(String.format(Locale.ROOT, "%02d:%02d", hour, minute)) }, initial.hour, initial.minute, true).show()
     }, color = Color.White, shape = RoundedCornerShape(10.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE4E4E8))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Text("◷", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-            Spacer(Modifier.width(7.dp))
+            Icon(IconClock, contentDescription = "Выбрать время", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(8.dp))
             Text(value, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.width(6.dp))
-            Text("⌄", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+            Icon(IconChevronDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
         }
     }
 }
@@ -2309,6 +2320,21 @@ private val IconWallet: ImageVector by lazy {
 }
 private val IconClock: ImageVector by lazy {
     strokeIcon("clock", "M16 64A48 48 0 1 0 112 64A48 48 0 1 0 16 64Z M64 34V64L84 76")
+}
+private val IconInfo: ImageVector by lazy {
+    strokeIcon("info", "M64 12A52 52 0 1 0 64 116A52 52 0 1 0 64 12Z M64 56V88 M64 36H64.1")
+}
+private val IconCheck: ImageVector by lazy {
+    strokeIcon("check", "M22 66L49 93L108 32")
+}
+private val IconReset: ImageVector by lazy {
+    strokeIcon("reset", "M24 48A44 44 0 1 1 28 88 M24 48V18 M24 48H54")
+}
+private val IconHelp: ImageVector by lazy {
+    strokeIcon("help", "M64 12A52 52 0 1 0 64 116A52 52 0 1 0 64 12Z M47 46C48 32 80 29 82 48C83 60 64 62 64 76 M64 94H64.1")
+}
+private val IconChevronDown: ImageVector by lazy {
+    strokeIcon("chevron_down", "M30 48L64 82L98 48")
 }
 private val IconGift: ImageVector by lazy {
     strokeIcon("gift", "M18 52H110V100A10 10 0 0 1 100 110H28A10 10 0 0 1 18 100Z M12 40H116V52H12Z M64 40V110 M64 40C56 22 36 14 32 26C29 36 46 40 64 40Z M64 40C72 22 92 14 96 26C99 36 82 40 64 40Z")
