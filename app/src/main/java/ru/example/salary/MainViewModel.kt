@@ -52,7 +52,7 @@ data class UiState(
     val autoUpdate: Boolean = false,
     val intervalHours: Int = 3,
     val notifyNewData: Boolean = true,
-    val shift1Start: String = "09:00",
+    val shift1Start: String = "10:00",
     val shift1End: String = "19:00",
     val shift2Start: String = "12:00",
     val shift2End: String = "21:00",
