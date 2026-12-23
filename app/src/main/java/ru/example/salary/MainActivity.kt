@@ -1078,6 +1078,12 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
     var page by rememberSaveable { mutableStateOf("") }
     var draftLink by rememberSaveable { mutableStateOf(state.link) }
     var draftSchedule by rememberSaveable { mutableStateOf(state.scheduleLink) }
+    var shift1Start by rememberSaveable { mutableStateOf(state.shift1Start) }
+    var shift1End by rememberSaveable { mutableStateOf(state.shift1End) }
+    var shift2Start by rememberSaveable { mutableStateOf(state.shift2Start) }
+    var shift2End by rememberSaveable { mutableStateOf(state.shift2End) }
+    var shiftPsStart by rememberSaveable { mutableStateOf(state.shiftPsStart) }
+    var shiftPsEnd by rememberSaveable { mutableStateOf(state.shiftPsEnd) }
     val context = LocalContext.current
 
     val notificationPermission = rememberLauncherForActivityResult(
@@ -1248,12 +1254,50 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                 }
                 "tools" -> SettingsGroup(
                     title = "Дополнительные инструменты",
-                    hint = "Здесь появятся новые инструменты",
+                    hint = "Настройка рабочего времени смен",
                     icon = R.drawable.ic_set_tools,
                 ) {
                     Text(
-                        "Пока инструментов нет.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        "Время смен влияет на расчёт часов в разделе «График». Укажите начало и окончание каждого типа смены.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ShiftTimeSettingRow(
+                        title = "1-я смена (I)",
+                        start = shift1Start,
+                        end = shift1End,
+                        onStart = { shift1Start = it },
+                        onEnd = { shift1End = it },
+                    )
+                    ShiftTimeSettingRow(
+                        title = "2-я смена (II)",
+                        start = shift2Start,
+                        end = shift2End,
+                        onStart = { shift2Start = it },
+                        onEnd = { shift2End = it },
+                    )
+                    ShiftTimeSettingRow(
+                        title = "Полная смена (ПС)",
+                        start = shiftPsStart,
+                        end = shiftPsEnd,
+                        onStart = { shiftPsStart = it },
+                        onEnd = { shiftPsEnd = it },
+                    )
+                    Button(
+                        onClick = {
+                            vm.setShiftTimes(
+                                shift1Start, shift1End,
+                                shift2Start, shift2End,
+                                shiftPsStart, shiftPsEnd,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Сохранить время смен")
+                    }
+                    Text(
+                        "Пример: 1-я смена · 10:00–19:00 = 9 часов. Настройки сохраняются на этом телефоне.",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -1274,6 +1318,40 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
     }
 }
 
+@Composable
+private fun ShiftTimeSettingRow(
+    title: String,
+    start: String,
+    end: String,
+    onStart: (String) -> Unit,
+    onEnd: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedTextField(
+                value = start,
+                onValueChange = onStart,
+                label = { Text("Начало") },
+                placeholder = { Text("09:00") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = end,
+                onValueChange = onEnd,
+                label = { Text("Окончание") },
+                placeholder = { Text("19:00") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
 /** Разделы настроек: ключ, заголовок, пояснение и иконка. */
 private data class SettingsPageItem(val key: String, val title: String, val hint: String, val icon: Int)
 
@@ -1282,7 +1360,7 @@ private val SETTINGS_PAGES = listOf(
     SettingsPageItem("appearance", "Оформление", "Тема и акцентный цвет", R.drawable.ic_set_appearance),
     SettingsPageItem("sync", "Обновление и синхронизация", "Загрузка данных таблицы", R.drawable.ic_set_sync),
     SettingsPageItem("notifications", "Уведомления", "Сообщать о новых данных", R.drawable.ic_set_bell),
-    SettingsPageItem("tools", "Дополнительные инструменты", "Пока пусто", R.drawable.ic_set_grid),
+    SettingsPageItem("tools", "Дополнительные инструменты", "Настройка часов смен", R.drawable.ic_set_grid),
     SettingsPageItem("about", "О приложении", "Версия и сведения", R.drawable.ic_set_about),
 )
 
