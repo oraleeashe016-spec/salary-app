@@ -397,7 +397,8 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
                             dayIso = date.toString()
                             dayFromMonth = true
                             go(Screen.DAY)
-                        },                    )
+                        },
+                    )
                 } else {
                     go(Screen.MAIN)
                 }
@@ -796,7 +797,8 @@ private fun NotificationsOverlay(
                 NotificationsContent(
                     notices = notices,
                     readKeys = readKeys,
-                    onReadAll = onReadAll,                    onClose = { close() },
+                    onReadAll = onReadAll,
+                    onClose = { close() },
                 )
             }
         }
@@ -1195,7 +1197,8 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         )
                         ColorRow(
                             title = "Акцент",
-                            hint = "Кнопки, полоса прогресса, аватар",                            colors = ACCENT_CHOICES,
+                            hint = "Кнопки, полоса прогресса, аватар",
+                            colors = ACCENT_CHOICES,
                             selected = state.accentColor,
                             onPick = vm::setAccentColor,
                         )
@@ -1594,7 +1597,8 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 @Composable
 private fun PremiumScreen(
     state: UiState,
-    employee: Employee,    onBack: () -> Unit,
+    employee: Employee,
+    onBack: () -> Unit,
     onChangeEmployee: () -> Unit,
 ) {
     val fixed = employee.premiums.firstOrNull { it.name.startsWith("Фикс") }?.amount
@@ -1994,6 +1998,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                 }
             }
         }
+
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (0..6).forEach { offset ->
                 val date = weekStart.plusDays(offset.toLong())
@@ -2392,7 +2397,8 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
     val employee = state.selected
     if (employee == null) {
         DesignCard {
-            Text(                "Сначала выберите сотрудника на главном экране.",
+            Text(
+                "Сначала выберите сотрудника на главном экране.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -2791,7 +2797,8 @@ private val ACHIEVEMENT_IMAGES = listOf(
 
 @Composable
 private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>) {
-    val items = achievementsFor(employee, schedule)    val got = items.count { it.unlocked }
+    val items = achievementsFor(employee, schedule)
+    val got = items.count { it.unlocked }
     Text(
         "Получено $got из ${items.size}",
         style = MaterialTheme.typography.labelLarge,
