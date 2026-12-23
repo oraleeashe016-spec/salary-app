@@ -1262,7 +1262,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         shift2Start != state.shift2Start || shift2End != state.shift2End ||
                         shiftPsStart != state.shiftPsStart || shiftPsEnd != state.shiftPsEnd
                     SettingsGroup(title = "Дополнительные инструменты", hint = "Настройка рабочего времени смен",
-                        icon = R.drawable.ic_set_tools, cardPadding = 12.dp, cardSpacing = 8.dp) {
+                        icon = R.drawable.ic_set_tools, cardPadding = 12.dp, cardSpacing = 9.dp) {
                         Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), shape = RoundedCornerShape(11.dp)) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("ⓘ", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1273,13 +1273,13 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         ShiftTimeSettingRow("II", Color(0xFFF7F4FD), "2-я смена", shift2Start, shift2End, { shift2Start = it }, { shift2End = it })
                         ShiftTimeSettingRow("ПС", Color(0xFFF2F7FD), "Полная смена", shiftPsStart, shiftPsEnd, { shiftPsStart = it }, { shiftPsEnd = it })
                         Button(onClick = { vm.setShiftTimes(shift1Start, shift1End, shift2Start, shift2End, shiftPsStart, shiftPsEnd) },
-                            enabled = true, modifier = Modifier.fillMaxWidth().height(44.dp),
+                            enabled = true, modifier = Modifier.fillMaxWidth().height(48.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 5.dp), shape = RoundedCornerShape(13.dp)) {
                             Text("✓  Сохранить время смен", style = MaterialTheme.typography.labelLarge)
                         }
                         Surface(color = if (shiftsChanged) Color(0xFFFFF4E5) else Color(0xFFE6F4E7), shape = RoundedCornerShape(11.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                Box(Modifier.size(28.dp).background(if (shiftsChanged) Color(0xFFFFE6C7) else Color(0xFF16852A), CircleShape), contentAlignment = Alignment.Center) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Box(Modifier.size(34.dp).background(if (shiftsChanged) Color(0xFFFFE6C7) else Color(0xFF16852A), CircleShape), contentAlignment = Alignment.Center) {
                                     Text(if (shiftsChanged) "!" else "✓", color = if (shiftsChanged) Color(0xFFB96800) else Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -1293,10 +1293,10 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = {
                                 shift1Start = "10:00"; shift1End = "19:00"; shift2Start = "12:00"; shift2End = "20:00"; shiftPsStart = "09:00"; shiftPsEnd = "20:00"
-                            }, modifier = Modifier.weight(1.35f).height(38.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 2.dp), shape = RoundedCornerShape(11.dp)) {
+                            }, modifier = Modifier.weight(1f).height(40.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 2.dp), shape = RoundedCornerShape(11.dp)) {
                                 Text("↻  Вернуть стандартные", style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             }
-                            OutlinedButton(onClick = { showShiftHelp = true }, modifier = Modifier.weight(0.8f).height(38.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 2.dp), shape = RoundedCornerShape(11.dp)) {
+                            OutlinedButton(onClick = { showShiftHelp = true }, modifier = Modifier.weight(1f).height(40.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 2.dp), shape = RoundedCornerShape(11.dp)) {
                                 Text("ⓘ  Справка", style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             }
                         }
@@ -1335,9 +1335,9 @@ private fun ShiftTimeSettingRow(badge: String, tint: Color, title: String, start
         if (rest == 0L) "$hours ч" else "$hours ч $rest мин"
     }.getOrDefault("Проверьте время")
     Surface(color = tint, shape = RoundedCornerShape(13.dp)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Box(Modifier.size(25.dp).background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(30.dp).background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                     Text(badge, style = MaterialTheme.typography.labelSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 }
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
@@ -1356,7 +1356,7 @@ private fun ShiftTimeSettingRow(badge: String, tint: Color, title: String, start
 private fun ShiftTimePickerField(value: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val initial = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.of(9, 0))
-    Surface(modifier = modifier.height(39.dp).clickable {
+    Surface(modifier = modifier.height(42.dp).clickable {
         TimePickerDialog(context, { _, hour, minute -> onPick(String.format(Locale.ROOT, "%02d:%02d", hour, minute)) }, initial.hour, initial.minute, true).show()
     }, color = Color.White, shape = RoundedCornerShape(10.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE4E4E8))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
