@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Оранжевый акцент приложения для системного диалога выбора времени. -->
+    <style name="ThemeOverlay.Salary.TimePicker" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#FF7900</item>
+        <item name="android:colorControlActivated">#FF7900</item>
+        <item name="android:colorControlHighlight">#33FF7900</item>
+    </style>
+</resources>

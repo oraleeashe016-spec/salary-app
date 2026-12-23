@@ -1372,7 +1372,7 @@ private fun ShiftTimePickerField(value: String, onPick: (String) -> Unit, modifi
     val context = LocalContext.current
     val initial = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.of(9, 0))
     Surface(modifier = modifier.height(36.dp).clickable {
-        TimePickerDialog(context, { _, hour, minute -> onPick(String.format(Locale.ROOT, "%02d:%02d", hour, minute)) }, initial.hour, initial.minute, true).show()
+        TimePickerDialog(android.view.ContextThemeWrapper(context, R.style.ThemeOverlay_Salary_TimePicker), { _, hour, minute -> onPick(String.format(Locale.ROOT, "%02d:%02d", hour, minute)) }, initial.hour, initial.minute, true).show()
     }, color = Color.White, shape = RoundedCornerShape(10.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE4E4E8))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Icon(IconClock, contentDescription = "Выбрать время", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
