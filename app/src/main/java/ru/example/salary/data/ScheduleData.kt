@@ -29,7 +29,16 @@ object ScheduleParser {
      * Универсальный разбор: вкладку ищем по месяцу и году, строку сотрудника — по всем ячейкам,
      * колонки дней — по строке с номерами дней. Так работает и при сдвиге колонок между филиалами.
      */
-    fun parse(sheets: List<XlsxSheet>, employee: String, month: YearMonth): List<ScheduleDay> {
+    fun parse(
+        sheets: List<XlsxSheet>,
+        employee: String,
+        month: YearMonth,
+        shiftTimes: Map<String, Pair<String, String>> = mapOf(
+            "I" to ("09:00" to "19:00"),
+            "II" to ("12:00" to "21:00"),
+            "ПС" to ("09:00" to "21:00"),
+        ),
+    ): List<ScheduleDay> {
         val sheet = findSheet(sheets, month) ?: return emptyList()
         val dayColumns = findDayColumns(sheet, month.lengthOfMonth())
         if (dayColumns.isEmpty()) return emptyList()
@@ -38,7 +47,7 @@ object ScheduleParser {
 
         return dayColumns.toSortedMap().mapNotNull { (day, col) ->
             val raw = cells[col]?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-            describe(month.atDay(day), raw)
+            describe(month.atDay(day), raw, shiftTimes)
         }
     }
 
@@ -95,7 +104,11 @@ object ScheduleParser {
         } ?: candidates.firstOrNull()
     }
 
-    private fun describe(date: LocalDate, raw: String): ScheduleDay {
+    private fun describe(
+        date: LocalDate,
+        raw: String,
+        shiftTimes: Map<String, Pair<String, String>>,
+    ): ScheduleDay {
         // Латинские и кириллические буквы из таблицы приводим к одному виду.
         val code = raw.uppercase().replace('C', 'С').replace('І', 'I')
         // На разных филиалах смена I пишется как «1С», а II как «2С»: считаем их так же, как I и II.
@@ -105,9 +118,24 @@ object ScheduleParser {
             else -> code
         }
         return when (kind) {
-            "I" -> ScheduleDay(date, code, 10.0, "09:00 – 19:00 · 10 ч")
-            "II" -> ScheduleDay(date, code, 9.0, "12:00 – 21:00 · 9 ч")
-            "ПС" -> ScheduleDay(date, code, 12.0, "09:00 – 21:00 · 12 ч")
+            "I", "II", "ПС" -> {
+                val (start, end) = shiftTimes[kind] ?: ("09:00" to "19:00")
+                val startTime = runCatching { java.time.LocalTime.parse(start) }.getOrNull()
+                val endTime = runCatching { java.time.LocalTime.parse(end) }.getOrNull()
+                val minutes = if (startTime != null && endTime != null) {
+                    java.time.Duration.between(startTime, endTime).toMinutes().let {
+                        if (it <= 0) it + 24 * 60 else it
+                    }
+                } else 0L
+                val hours = minutes / 60.0
+                ScheduleDay(
+                    date,
+                    code,
+                    hours,
+                    if (minutes > 0) "$start – $end · ${if (minutes % 60 == 0L) "%.0f".format(hours) else "%.1f".format(hours)} ч"
+                    else "Время смены не настроено",
+                )
+            }
             "В" -> ScheduleDay(date, code, 0.0, "Выходной")
             "ОТ" -> ScheduleDay(date, code, 0.0, "Отпуск")
             else -> ScheduleDay(date, code, 0.0, "Не смена · код «$code»")
