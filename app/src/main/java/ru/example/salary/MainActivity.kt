@@ -1124,72 +1124,38 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
             )
             when (page) {
                 "sources" -> {
-                    SettingsGroup(title = "Таблица", hint = "Откуда брать зарплату", icon = R.drawable.ic_set_table) {
-                        OutlinedTextField(
-                            value = draftLink,
-                            onValueChange = { draftLink = it },
-                            label = { Text("Ссылка на Google-таблицу") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Button(
-                            onClick = { vm.saveLinkAndRefresh(draftLink) },
-                            enabled = draftLink.isNotBlank() && !state.loading,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(if (state.loading) "Обновляем…" else "Сохранить и обновить")
-                        }
-                        state.error?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                        Text(
-                            when {
-                                state.loading -> "Обновление данных…"
-                                state.dataTime == null -> "Данные ещё не загружены"
-                                state.offline -> "Офлайн · последние данные ${state.dataTime.formatTime()}"
-                                else -> "Обновлено ${state.dataTime.formatTime()}"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    SourceGroup(
+                        title = "Таблица",
+                        hint = "Откуда брать зарплату",
+                        label = "Ссылка на Google-таблицу",
+                        link = draftLink,
+                        onLinkChange = { draftLink = it },
+                        loading = state.loading,
+                        error = state.error,
+                        statusText = when {
+                            state.loading -> "Обновление данных…"
+                            state.dataTime == null -> "Данные ещё не загружены"
+                            state.offline -> "Офлайн · последние данные ${state.dataTime.formatTime()}"
+                            else -> "Обновлено ${state.dataTime.formatTime()}"
+                        },
+                        statusIcon = if (state.dataTime != null && !state.offline && !state.loading) R.drawable.ic_check_circle else null,
+                        onSave = { vm.saveLinkAndRefresh(draftLink) },
+                    )
 
-                    SettingsGroup(title = "График", hint = "Откуда брать смены и часы по дням", icon = R.drawable.ic_set_schedule) {
-                        OutlinedTextField(
-                            value = draftSchedule,
-                            onValueChange = { draftSchedule = it },
-                            label = { Text("Ссылка на Google-таблицу графика") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Button(
-                            onClick = { vm.saveScheduleLink(draftSchedule) },
-                            enabled = draftSchedule.isNotBlank() && !state.scheduleLoading,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(if (state.scheduleLoading) "Обновляем…" else "Сохранить и обновить")
-                        }
-                        // Статус: видно, загрузился ли график после сохранения ссылки.
-                        state.scheduleError?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                        Text(
-                            if (state.schedule.isEmpty()) "График пока не загружен"
-                            else "Загружено дней: ${state.schedule.size}" +
-                                (state.scheduleTime?.let { " · обновлено ${it.formatTime()}" } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
+                    SourceGroup(
+                        title = "График",
+                        hint = "Откуда брать смены и часы по дням",
+                        label = "Ссылка на Google-таблицу графика",
+                        link = draftSchedule,
+                        onLinkChange = { draftSchedule = it },
+                        loading = state.scheduleLoading,
+                        error = state.scheduleError,
+                        statusText = if (state.schedule.isEmpty()) "График пока не загружен"
+                        else "Загружено дней: ${state.schedule.size}" +
+                            (state.scheduleTime?.let { " · Обновлено ${it.formatTime()}" } ?: ""),
+                        statusIcon = if (state.schedule.isEmpty()) null else R.drawable.ic_calendar_small,
+                        onSave = { vm.saveScheduleLink(draftSchedule) },
+                    )
                 }
                 "appearance" -> {
                     SettingsGroup(title = "Оформление", hint = "Тема и цвета. Сохраняются на телефоне", icon = R.drawable.ic_set_appearance) {
@@ -3057,3 +3023,115 @@ private fun initials(name: String): String =
 
 private fun plainNumber(value: Double): String =
     String.format(Locale.forLanguageTag("ru-RU"), "%,.0f", value)
+
+/** Блок источника данных: заголовок с иконкой, поле ссылки, кнопка обновления и строка статуса. */
+@Composable
+private fun SourceGroup(
+    title: String,
+    hint: String,
+    label: String,
+    link: String,
+    onLinkChange: (String) -> Unit,
+    loading: Boolean,
+    error: String?,
+    statusText: String,
+    statusIcon: Int?,
+    onSave: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(Color(0x1F1E9E5A), RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_sheets),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Column {
+                Text(
+                    title.uppercase(),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+                Text(
+                    hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        DesignCard(verticalSpacing = 12.dp, padding = 16.dp) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = link,
+                onValueChange = onLinkChange,
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                leadingIcon = {
+                    Image(
+                        painter = painterResource(R.drawable.ic_link),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(
+                onClick = onSave,
+                enabled = link.isNotBlank() && !loading,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_refresh),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (loading) "Обновляем…" else "Сохранить и обновить",
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+            }
+            error?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                statusIcon?.let {
+                    Image(
+                        painter = painterResource(it),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Text(
+                    statusText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
