@@ -57,7 +57,8 @@ data class UiState(
     val shift2Start: String = "12:00",
     val shift2End: String = "21:00",
     val shiftPsStart: String = "09:00",
-    val shiftPsEnd: String = "21:00",
+    val shiftPsEnd: String = "20:00",
+    val shiftTimesUpdatedAt: Long = 0L,
     val offlineMode: Boolean = true,
     /** 0 — системная, 1 — светлая, 2 — тёмная. */
     val themeMode: Int = 0,
@@ -93,6 +94,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             shift2End = settings.shift2End,
             shiftPsStart = settings.shiftPsStart,
             shiftPsEnd = settings.shiftPsEnd,
+            shiftTimesUpdatedAt = settings.shiftTimesUpdatedAt,
             offlineMode = settings.offlineMode,
             themeMode = settings.themeMode,
             accentColor = settings.accentColor,
@@ -219,14 +221,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         settings.shift2End = shift2End.trim()
         settings.shiftPsStart = shiftPsStart.trim()
         settings.shiftPsEnd = shiftPsEnd.trim()
+        val savedAt = System.currentTimeMillis()
+        settings.shiftTimesUpdatedAt = savedAt
         _state.update {
             it.copy(
                 shift1Start = settings.shift1Start, shift1End = settings.shift1End,
                 shift2Start = settings.shift2Start, shift2End = settings.shift2End,
                 shiftPsStart = settings.shiftPsStart, shiftPsEnd = settings.shiftPsEnd,
+                shiftTimesUpdatedAt = savedAt,
             )
         }
         loadSchedule()
+    }
+
+    fun resetShiftTimes() {
+        setShiftTimes("10:00", "19:00", "12:00", "21:00", "09:00", "20:00")
     }
 
     fun setOfflineMode(enabled: Boolean) {
