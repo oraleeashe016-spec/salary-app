@@ -53,7 +53,7 @@ object XlsxReader {
                     // Google Sheets XLSX может содержать тяжёлые картинки, стили,
                     // миниатюры и прочие служебные ресурсы. Для зарплаты и графика
                     // нужны только XML книги, связи листов, общие строки и сами листы.
-                    val name = entry.name.replace('\\\\', '/')
+                    val name = entry.name.replace('\\', '/')
                     val required = name == "xl/workbook.xml" ||
                         name == "xl/_rels/workbook.xml.rels" ||
                         name == "xl/sharedStrings.xml" ||
@@ -62,7 +62,7 @@ object XlsxReader {
                         val data = readLimited(zip, MAX_ENTRY_BYTES)
                         total += data.size
                         require(total <= MAX_TOTAL_BYTES) {
-                            "Данные листов таблицы превышают безопасный лимит 100 МБ"
+                            "Данные листов таблицы превышают безопасный лимит 160 МБ"
                         }
                         map[name] = data
                     } else {
