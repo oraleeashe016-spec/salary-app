@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.app.TimePickerDialog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -142,6 +143,8 @@ import ru.example.salary.data.NotesStore
 import ru.example.salary.data.ScheduleDay
 import ru.example.salary.data.ScheduleParser
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.Duration
 import java.time.ZoneId
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -1252,54 +1255,116 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         )
                     }
                 }
-                "tools" -> SettingsGroup(
-                    title = "Дополнительные инструменты",
-                    hint = "Настройка рабочего времени смен",
-                    icon = R.drawable.ic_set_tools,
-                ) {
-                    Text(
-                        "Время смен влияет на расчёт часов в разделе «График». Укажите начало и окончание каждого типа смены.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    ShiftTimeSettingRow(
-                        title = "1-я смена (I)",
-                        start = shift1Start,
-                        end = shift1End,
-                        onStart = { shift1Start = it },
-                        onEnd = { shift1End = it },
-                    )
-                    ShiftTimeSettingRow(
-                        title = "2-я смена (II)",
-                        start = shift2Start,
-                        end = shift2End,
-                        onStart = { shift2Start = it },
-                        onEnd = { shift2End = it },
-                    )
-                    ShiftTimeSettingRow(
-                        title = "Полная смена (ПС)",
-                        start = shiftPsStart,
-                        end = shiftPsEnd,
-                        onStart = { shiftPsStart = it },
-                        onEnd = { shiftPsEnd = it },
-                    )
-                    Button(
-                        onClick = {
-                            vm.setShiftTimes(
-                                shift1Start, shift1End,
-                                shift2Start, shift2End,
-                                shiftPsStart, shiftPsEnd,
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
+                "tools" -> {
+                    val shiftsChanged = shift1Start != state.shift1Start ||
+                        shift1End != state.shift1End || shift2Start != state.shift2Start ||
+                        shift2End != state.shift2End || shiftPsStart != state.shiftPsStart ||
+                        shiftPsEnd != state.shiftPsEnd
+                    SettingsGroup(
+                        title = "Дополнительные инструменты",
+                        hint = "Настройка рабочего времени смен",
+                        icon = R.drawable.ic_set_tools,
                     ) {
-                        Text("Сохранить время смен")
+                        Text(
+                            "Укажите время начала и окончания. Длительность рассчитается автоматически.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        ShiftTimeSettingRow(
+                            title = "1-я смена (I)",
+                            start = shift1Start,
+                            end = shift1End,
+                            onStart = { shift1Start = it },
+                            onEnd = { shift1End = it },
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+                        ShiftTimeSettingRow(
+                            title = "2-я смена (II)",
+                            start = shift2Start,
+                            end = shift2End,
+                            onStart = { shift2Start = it },
+                            onEnd = { shift2End = it },
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+                        ShiftTimeSettingRow(
+                            title = "Полная смена (ПС)",
+                            start = shiftPsStart,
+                            end = shiftPsEnd,
+                            onStart = { shiftPsStart = it },
+                            onEnd = { shiftPsEnd = it },
+                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text("ⓘ", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge)
+                                Text(
+                                    "Время смен используется для расчёта отработанных часов в разделе «График» и статистике выплат.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                vm.setShiftTimes(
+                                    shift1Start, shift1End,
+                                    shift2Start, shift2End,
+                                    shiftPsStart, shiftPsEnd,
+                                )
+                            },
+                            enabled = shiftsChanged,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("✓  Сохранить время смен")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                shift1Start = "10:00"; shift1End = "19:00"
+                                shift2Start = "12:00"; shift2End = "21:00"
+                                shiftPsStart = "09:00"; shiftPsEnd = "20:00"
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("↻  Вернуть стандартные значения")
+                        }
+                        Surface(
+                            color = if (shiftsChanged) MaterialTheme.colorScheme.primary.copy(alpha = 0.09f)
+                                else Color(0xFFE7F6E9),
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(
+                                    if (shiftsChanged) "●" else "✓",
+                                    color = if (shiftsChanged) MaterialTheme.colorScheme.primary else Color(0xFF16852A),
+                                )
+                                Column {
+                                    Text(
+                                        if (shiftsChanged) "Есть несохранённые изменения"
+                                        else "Настройки сохранены",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (shiftsChanged) MaterialTheme.colorScheme.primary else Color(0xFF16852A),
+                                    )
+                                    Text(
+                                        if (shiftsChanged) "Сохраните изменения, чтобы применить их к графику."
+                                        else if (state.shiftTimesUpdatedAt > 0L) "Обновлено ${state.shiftTimesUpdatedAt.formatTime()}"
+                                        else "Время смен сохранено на этом телефоне",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Text(
-                        "Пример: 1-я смена · 10:00–19:00 = 9 часов. Настройки сохраняются на этом телефоне.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
                 "about" -> SettingsGroup(
                     title = "О приложении",
@@ -1326,28 +1391,66 @@ private fun ShiftTimeSettingRow(
     onStart: (String) -> Unit,
     onEnd: (String) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.labelLarge)
+    fun durationLabel(): String {
+        val from = runCatching { LocalTime.parse(start) }.getOrNull() ?: return "Проверьте время"
+        val to = runCatching { LocalTime.parse(end) }.getOrNull() ?: return "Проверьте время"
+        var minutes = Duration.between(from, to).toMinutes()
+        if (minutes <= 0) minutes += 24 * 60
+        val hours = minutes / 60
+        val rest = minutes % 60
+        return if (rest == 0L) "$hours ч" else "$hours ч $rest мин"
+    }
+
+    val context = LocalContext.current
+    @Composable
+    fun timeField(label: String, value: String, onPick: (String) -> Unit) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(
+                onClick = {
+                    val initial = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.of(9, 0))
+                    TimePickerDialog(
+                        context,
+                        { _, hour, minute -> onPick(String.format(Locale.ROOT, "%02d:%02d", hour, minute)) },
+                        initial.hour,
+                        initial.minute,
+                        true,
+                    ).show()
+                },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Text("◷  $value", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Surface(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f),
+                shape = RoundedCornerShape(50),
+            ) {
+                Text(
+                    durationLabel(),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            OutlinedTextField(
-                value = start,
-                onValueChange = onStart,
-                label = { Text("Начало") },
-                placeholder = { Text("09:00") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedTextField(
-                value = end,
-                onValueChange = onEnd,
-                label = { Text("Окончание") },
-                placeholder = { Text("19:00") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
+            timeField("Начало", start, onStart)
+            timeField("Окончание", end, onEnd)
         }
     }
 }
