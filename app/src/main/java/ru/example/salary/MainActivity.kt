@@ -2848,7 +2848,7 @@ private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>)
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(
-                    modifier = Modifier.size(width = 112.dp, height = 76.dp),
+                    modifier = Modifier.size(width = 120.dp, height = 96.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
@@ -2857,7 +2857,7 @@ private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>)
                         contentScale = ContentScale.Fit,
                         colorFilter = if (a.unlocked) null else grayFilter,
                         alpha = if (a.unlocked) 1f else 0.5f,
-                        modifier = Modifier.size(width = 78.dp, height = 46.dp),
+                        modifier = Modifier.size(width = 112.dp, height = 92.dp),
                     )
                 }
                 Column(
