@@ -8,6 +8,17 @@ class AppSettings(context: Context) {
 
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    init {
+        // Migrate the previous built-in 09:00–19:00 first-shift default.
+        // Do not touch user-customized settings or values already saved in the new settings screen.
+        if (prefs.getLong(K_SHIFT_TIMES_UPDATED, 0L) == 0L &&
+            prefs.getString(K_SHIFT1_START, null) == "09:00" &&
+            prefs.getString(K_SHIFT1_END, null) == "19:00"
+        ) {
+            prefs.edit().putString(K_SHIFT1_START, "10:00").apply()
+        }
+    }
+
     var sheetLink: String
         get() = prefs.getString(K_LINK, "") ?: ""
         set(value) = prefs.edit().putString(K_LINK, value).apply()
