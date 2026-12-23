@@ -52,6 +52,12 @@ data class UiState(
     val autoUpdate: Boolean = false,
     val intervalHours: Int = 3,
     val notifyNewData: Boolean = true,
+    val shift1Start: String = "09:00",
+    val shift1End: String = "19:00",
+    val shift2Start: String = "12:00",
+    val shift2End: String = "21:00",
+    val shiftPsStart: String = "09:00",
+    val shiftPsEnd: String = "21:00",
     val offlineMode: Boolean = true,
     /** 0 — системная, 1 — светлая, 2 — тёмная. */
     val themeMode: Int = 0,
@@ -81,6 +87,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             autoUpdate = settings.autoUpdate,
             intervalHours = settings.intervalHours,
             notifyNewData = settings.notifyNewData,
+            shift1Start = settings.shift1Start,
+            shift1End = settings.shift1End,
+            shift2Start = settings.shift2Start,
+            shift2End = settings.shift2End,
+            shiftPsStart = settings.shiftPsStart,
+            shiftPsEnd = settings.shiftPsEnd,
             offlineMode = settings.offlineMode,
             themeMode = settings.themeMode,
             accentColor = settings.accentColor,
@@ -138,8 +150,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching {
                     val sheets = XlsxReader.readVisibleSheets(SheetRepository.download(url), includeHidden = true)
                     val now = YearMonth.now(ZoneId.systemDefault())
+                    val shiftTimes = mapOf(
+                        "I" to (settings.shift1Start to settings.shift1End),
+                        "II" to (settings.shift2Start to settings.shift2End),
+                        "ПС" to (settings.shiftPsStart to settings.shiftPsEnd),
+                    )
                     // Текущий месяц и следующий: следующий показывается свайпом в блоке «График».
-                    ScheduleParser.parse(sheets, name, now) to ScheduleParser.parse(sheets, name, now.plusMonths(1))
+                    ScheduleParser.parse(sheets, name, now, shiftTimes) to
+                        ScheduleParser.parse(sheets, name, now.plusMonths(1), shiftTimes)
                 }
             }
             result.onSuccess { (days, next) ->
@@ -186,6 +204,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         settings.notifyNewData = enabled
         _state.update { it.copy(notifyNewData = enabled) }
     }
+
+    /** Сохраняет время выбранной смены и пересчитывает часы в загруженном графике. */
+    fun setShiftTime(shift: String, isStart: Boolean, value: String) {
+        val clean = value.trim()
+        val valid = runCatching { java.time.LocalTime.parse(clean) }.isSuccess
+        if (!valid) return
+        when (shift) {
+            "I" -> if (isStart) settings.shift1Start = clean else settings.shift1End = clean
+            "II" -> if (isStart) settings.shift2Start = clean else settings.shift2End = clean
+            "ПС" -> if (isStart) settings.shiftPsStart = clean else settings.shiftPsEnd = clean
+            else -> return
+        }
+        _state.update {
+            when (shift) {
+                "I" -> it.copy(shift1Start = settings.shift1Start, shift1End = settings.shift1End)
+                "II" -> it.copy(shift2Start = settings.shift2Start, shift2End = settings.shift2End)
+                else -> it.copy(shiftPsStart = settings.shiftPsStart, shiftPsEnd = settings.shiftPsEnd)
+            }
+        }
+        loadSchedule()
+    }
+
 
     fun setOfflineMode(enabled: Boolean) {
         settings.offlineMode = enabled
