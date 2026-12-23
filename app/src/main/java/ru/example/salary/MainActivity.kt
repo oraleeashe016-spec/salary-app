@@ -1056,10 +1056,14 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = if (title.length > 22) 19.sp else MaterialTheme.typography.titleLarge.fontSize,
+                    shadow = HeaderTextShadow,
+                ),
                 color = Color.White,
                 maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
             )
             if (subtitle != null) {
                 Text(
@@ -1335,7 +1339,7 @@ private fun ShiftTimeSettingRow(badge: String, tint: Color, title: String, start
         if (rest == 0L) "$hours ч" else "$hours ч $rest мин"
     }.getOrDefault("Проверьте время")
     Surface(color = tint, shape = RoundedCornerShape(13.dp)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Box(Modifier.size(27.dp).background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
                     Text(badge, style = MaterialTheme.typography.labelSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -1356,7 +1360,7 @@ private fun ShiftTimeSettingRow(badge: String, tint: Color, title: String, start
 private fun ShiftTimePickerField(value: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val initial = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.of(9, 0))
-    Surface(modifier = modifier.height(38.dp).clickable {
+    Surface(modifier = modifier.height(36.dp).clickable {
         TimePickerDialog(context, { _, hour, minute -> onPick(String.format(Locale.ROOT, "%02d:%02d", hour, minute)) }, initial.hour, initial.minute, true).show()
     }, color = Color.White, shape = RoundedCornerShape(10.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE4E4E8))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
