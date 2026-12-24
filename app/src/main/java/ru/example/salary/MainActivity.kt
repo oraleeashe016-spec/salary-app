@@ -1724,12 +1724,13 @@ private fun PremiumScreen(
                 .verticalScroll(rememberScrollState())
                 // Свайп вправо — назад на главную.
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            // Этап 3/3: единый ритм отступов по всему экрану, как в эталоне.
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             HomeHeader(state = state, onChangeEmployee = onChangeEmployee)
             // Этап 1/3: отдельный выразительный блок идентификации сотрудника
             // под оранжевой шапкой, как в утверждённом эталоне.
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     employee.name,
                     style = MaterialTheme.typography.headlineSmall.copy(
@@ -1761,7 +1762,10 @@ private fun PremiumScreen(
 
             Text(
                 "По категориям",
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 21.sp,
+                    lineHeight = 26.sp,
+                ),
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
