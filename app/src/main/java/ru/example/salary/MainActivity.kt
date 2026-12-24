@@ -2372,8 +2372,8 @@ private fun MonthScreen(
                 )
             }
             Text(
-                "Суммы заработка за каждый рабочий день",
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, shadow = HeaderTextShadow),
+                "С начала месяца · ${employee.name}",
+                style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
                 color = Color.White,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
