@@ -152,7 +152,7 @@ class SnapshotStore(context: Context) {
             days.remove(date.plusDays(1).toString())
             days.put(date.toString(), e.currentPay)
 
-            val premiumDays = premiumRoot.optJSONObject(e.name) ?: JSONObject().also { root.put(e.name, it) }
+            val premiumDays = premiumRoot.optJSONObject(e.name) ?: JSONObject().also { premiumRoot.put(e.name, it) }
             premiumDays.remove(date.plusDays(1).toString())
             val categories = JSONObject()
             e.premiums.forEach { categories.put(it.name, it.amount) }
