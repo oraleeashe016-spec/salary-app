@@ -1747,22 +1747,66 @@ private fun PremiumScreen(
                 )
             }
 
+            // Этап 2/3: карточки премий приводим к эталону главной:
+            // крупные читаемые подписи, ровная колонка сумм и спокойные интервалы.
             if (common != null || fixed != null) {
-                DesignCard {
-                    common?.let { InfoRow("Общая премия", it.rub()) }
-                    fixed?.let { InfoRow("Фикс за уровень", it.rub()) }
+                DesignCard(
+                    padding = 18.dp,
+                    verticalSpacing = 10.dp,
+                ) {
+                    common?.let { PremiumInfoRow("Общая премия", it.rub()) }
+                    fixed?.let { PremiumInfoRow("Фикс за уровень", it.rub()) }
                 }
             }
 
-            Text("По категориям", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "По категориям",
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             if (categories.isEmpty()) {
                 Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium)
             } else {
-                DesignCard {
-                    categories.forEach { InfoRow(it.name, it.amount.rub()) }
+                DesignCard(
+                    padding = 18.dp,
+                    verticalSpacing = 11.dp,
+                ) {
+                    categories.forEach { PremiumInfoRow(it.name, it.amount.rub()) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PremiumInfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+            ),
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+            ),
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+        )
     }
 }
 
