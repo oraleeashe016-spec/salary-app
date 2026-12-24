@@ -1751,9 +1751,9 @@ private fun PremiumScreen(
             // Этап 2/3: карточки премий приводим к эталону главной:
             // крупные читаемые подписи, ровная колонка сумм и спокойные интервалы.
             if (common != null || fixed != null) {
-                DesignCard(
-                    padding = 16.dp,
-                    verticalSpacing = 8.dp,
+                PremiumCompactCard(
+                    verticalSpacing = 4.dp,
+                    verticalPadding = 12.dp,
                 ) {
                     common?.let { PremiumInfoRow("Общая премия", it.rub()) }
                     fixed?.let { PremiumInfoRow("Фикс за уровень", it.rub()) }
@@ -1772,15 +1772,36 @@ private fun PremiumScreen(
             if (categories.isEmpty()) {
                 Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium)
             } else {
-                DesignCard(
-                    padding = 16.dp,
-                    verticalSpacing = 8.dp,
+                PremiumCompactCard(
+                    verticalSpacing = 3.dp,
+                    verticalPadding = 12.dp,
                 ) {
                     categories.forEach { PremiumInfoRow(it.name, it.amount.rub()) }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun PremiumCompactCard(
+    verticalSpacing: Dp,
+    verticalPadding: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(3.dp, shape, clip = false)
+            .background(
+                MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current),
+                shape,
+            )
+            .padding(horizontal = 16.dp, vertical = verticalPadding),
+        verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+        content = content,
+    )
 }
 
 @Composable
