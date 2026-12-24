@@ -203,7 +203,7 @@ private val DesignDark = darkColorScheme(
     surface = Color(0xFF1E2025),
     onSurface = Color(0xFFE8E9ED),
     surfaceVariant = Color(0xFF2A2C33),
-    onSurfaceVariant = Color(0xFFA6A9B4),
+    onSurfaceVariant = Color(0xFFC4C7D1),
     surfaceBright = Color(0xFF2A2C33),
     surfaceDim = Color(0xFF121317),
     surfaceContainerLowest = Color(0xFF1A1B20),
@@ -2108,7 +2108,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                     Text(
                         weekNames[offset],
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (offset >= 5) Color(0xFFD9342B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (offset >= 5) (if (isDarkPalette()) Color(0xFFFF6F66) else Color(0xFFD9342B)) else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Box(
                         modifier = Modifier
@@ -2146,7 +2146,8 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                             day?.code ?: "—",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            color = if (isShift) MaterialTheme.colorScheme.primary else Color(0xFF6B6B73),
+                            color = if (isShift) MaterialTheme.colorScheme.primary
+                            else if (isDarkPalette()) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFF6B6B73),
                         )
                             }
                     }
@@ -2181,7 +2182,7 @@ private fun ColumnScope.EmployeeDetails(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
                         // Фон блока из референса: волна оранжевого цвета, без текста.
-                        .paint(painterResource(R.drawable.bg_block_wave), contentScale = ContentScale.Crop, alpha = if (isDarkPalette()) 0.22f else 1f)
+                        .paint(painterResource(R.drawable.bg_block_wave), contentScale = ContentScale.Crop, alpha = if (isDarkPalette()) 0f else 1f)
                         .clickable { onOpenMonth() }
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
