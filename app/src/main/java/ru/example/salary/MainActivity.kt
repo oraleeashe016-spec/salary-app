@@ -187,6 +187,42 @@ private val DesignLight = lightColorScheme(
     error = Color(0xFFB3261E),
 )
 
+/** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
+private val DesignDark = darkColorScheme(
+    primary = Color(0xFFFF7900),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF3D2410),
+    onPrimaryContainer = Color(0xFFFFE0CC),
+    secondary = Color(0xFF9A9DA8),
+    onSecondary = Color(0xFF121317),
+    secondaryContainer = Color(0xFF3D2410),
+    onSecondaryContainer = Color(0xFFFFE0CC),
+    tertiary = Color(0xFFD9A073),
+    background = Color(0xFF121317),
+    onBackground = Color(0xFFE8E9ED),
+    surface = Color(0xFF1E2025),
+    onSurface = Color(0xFFE8E9ED),
+    surfaceVariant = Color(0xFF2A2C33),
+    onSurfaceVariant = Color(0xFFA6A9B4),
+    surfaceBright = Color(0xFF2A2C33),
+    surfaceDim = Color(0xFF121317),
+    surfaceContainerLowest = Color(0xFF1A1B20),
+    surfaceContainerLow = Color(0xFF1E2025),
+    surfaceContainer = Color(0xFF23252B),
+    surfaceContainerHigh = Color(0xFF2A2C33),
+    surfaceContainerHighest = Color(0xFF31333A),
+    outline = Color(0xFF3A3C45),
+    outlineVariant = Color(0xFF3A3C45),
+    error = Color(0xFFF2B8B5),
+)
+
+/** Тёмная ли сейчас тема (по яркости фона палитры). */
+@Composable
+private fun isDarkPalette(): Boolean {
+    val c = MaterialTheme.colorScheme.background
+    return (c.red * 0.299f + c.green * 0.587f + c.blue * 0.114f) < 0.5f
+}
+
 private enum class Screen { MAIN, SETTINGS, PREMIUMS, DAY, MONTH }
 
 private const val SWIPE_THRESHOLD_PX = 120f
@@ -221,7 +257,7 @@ private val ACCENT_CHOICES = listOf(
 
 /** Палитра Material 3 с учётом выбранных акцента, заливки блоков и цвета текста. */
 private fun appColorScheme(dark: Boolean, accent: Int, card: Int, text: Int): ColorScheme {
-    var scheme = if (dark) darkColorScheme() else DesignLight
+    var scheme = if (dark) DesignDark else DesignLight
     if (accent != 0) {
         val a = Color(accent)
         scheme = scheme.copy(
@@ -705,7 +741,7 @@ private fun NotificationsContent(
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = "Закрыть",
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    tint = Color(0xFF30343B),
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -760,7 +796,7 @@ private fun NotificationsContent(
                                     .padding(top = 4.dp)
                                     .width(2.dp)
                                     .weight(1f)
-                                    .background(Color(0xFFE5E7EB)),
+                                    .background(MaterialTheme.colorScheme.outline),
                             )
                         }
                     }
@@ -860,7 +896,7 @@ private fun NotificationsOverlay(
                         transformOrigin = pivot
                     },
                 shape = RoundedCornerShape(28.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 8.dp,
             ) {
                 NotificationsContent(
@@ -1066,7 +1102,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             Icon(
                 IconBell,
                 contentDescription = "Уведомления",
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = Color(0xFF30343B),
                 modifier = Modifier
                     .size(28.dp)
                     .graphicsLayer {
@@ -1095,7 +1131,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             Icon(
                 IconPersonAdd,
                 contentDescription = "Сменить сотрудника",
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = Color(0xFF30343B),
                 modifier = Modifier.size(28.dp),
             )
         }
@@ -1125,7 +1161,7 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
             Icon(
                 painter = painterResource(R.drawable.ic_set_back),
                 contentDescription = "Назад",
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = Color(0xFF30343B),
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -1315,9 +1351,9 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                                 Text("Время смен используется для расчёта часов в графике и статистике выплат.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        ShiftTimeSettingRow("I", Color(0xFFFFF5E9), "1-я смена", shift1Start, shift1End, { shift1Start = it }, { shift1End = it })
-                        ShiftTimeSettingRow("II", Color(0xFFF7F4FD), "2-я смена", shift2Start, shift2End, { shift2Start = it }, { shift2End = it })
-                        ShiftTimeSettingRow("ПС", Color(0xFFF2F7FD), "Полная смена", shiftPsStart, shiftPsEnd, { shiftPsStart = it }, { shiftPsEnd = it })
+                        ShiftTimeSettingRow("I", if (isDarkPalette()) Color(0xFF3A2A1C) else Color(0xFFFFF5E9), "1-я смена", shift1Start, shift1End, { shift1Start = it }, { shift1End = it })
+                        ShiftTimeSettingRow("II", if (isDarkPalette()) Color(0xFF2D2A3A) else Color(0xFFF7F4FD), "2-я смена", shift2Start, shift2End, { shift2Start = it }, { shift2End = it })
+                        ShiftTimeSettingRow("ПС", if (isDarkPalette()) Color(0xFF22303F) else Color(0xFFF2F7FD), "Полная смена", shiftPsStart, shiftPsEnd, { shiftPsStart = it }, { shiftPsEnd = it })
                         Button(onClick = { vm.setShiftTimes(shift1Start, shift1End, shift2Start, shift2End, shiftPsStart, shiftPsEnd) },
                             enabled = true, modifier = Modifier.fillMaxWidth().height(42.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 5.dp), shape = RoundedCornerShape(13.dp)) {
@@ -1326,7 +1362,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                                 Text("Сохранить время смен", style = MaterialTheme.typography.labelLarge)
                             }
                         }
-                        Surface(color = if (shiftsChanged) Color(0xFFFFF4E5) else Color(0xFFE6F4E7), shape = RoundedCornerShape(11.dp)) {
+                        Surface(color = if (shiftsChanged) (if (isDarkPalette()) Color(0xFF3A2A1C) else Color(0xFFFFF4E5)) else (if (isDarkPalette()) Color(0xFF1E3524) else Color(0xFFE6F4E7)), shape = RoundedCornerShape(11.dp)) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Box(Modifier.size(30.dp).background(if (shiftsChanged) Color(0xFFFFE6C7) else Color(0xFF16852A), CircleShape), contentAlignment = Alignment.Center) {
                                     Icon(
@@ -1415,7 +1451,7 @@ private fun ShiftTimePickerField(value: String, onPick: (String) -> Unit, modifi
     val initial = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.of(9, 0))
     Surface(modifier = modifier.height(36.dp).clickable {
         TimePickerDialog(android.view.ContextThemeWrapper(context, R.style.ThemeOverlay_Salary_TimePicker), { _, hour, minute -> onPick(String.format(Locale.ROOT, "%02d:%02d", hour, minute)) }, initial.hour, initial.minute, true).show()
-    }, color = Color.White, shape = RoundedCornerShape(10.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE4E4E8))) {
+    }, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(10.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Icon(IconClock, contentDescription = "Выбрать время", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
             Spacer(Modifier.width(8.dp))
@@ -1780,7 +1816,7 @@ private fun MonthScreen(
                 Icon(
                     Icons.Filled.ArrowBack,
                     contentDescription = "Назад",
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    tint = Color(0xFF30343B),
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -1942,7 +1978,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
             .fillMaxWidth()
             .shadow(10.dp, shape, clip = false, ambientColor = Color(0x33FF7900), spotColor = Color(0x55FF7900))
             .clip(shape)
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -1960,7 +1996,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .clickable(enabled = nextSchedule.isNotEmpty()) { page = 1 - shownPage }
-                    .background(Color.White)
+                    .background(if (isDarkPalette()) MaterialTheme.colorScheme.surfaceVariant else Color.White)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -2020,7 +2056,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                         .clip(RoundedCornerShape(16.dp))
                         .background(
                             androidx.compose.ui.graphics.Brush.linearGradient(
-                                listOf(Color(0xFFFFF4EB), Color(0xFFFFDCBA)),
+                                if (isDarkPalette()) listOf(Color(0xFF3A2A1C), Color(0xFF4A3220)) else listOf(Color(0xFFFFF4EB), Color(0xFFFFDCBA)),
                             ),
                         )
                         .padding(horizontal = 6.dp, vertical = 4.dp),
@@ -2102,7 +2138,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFE8E8EC)),
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
                                 contentAlignment = Alignment.Center,
                             ) {
                         Text(
@@ -2145,7 +2181,7 @@ private fun ColumnScope.EmployeeDetails(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
                         // Фон блока из референса: волна оранжевого цвета, без текста.
-                        .paint(painterResource(R.drawable.bg_block_wave), contentScale = ContentScale.Crop)
+                        .paint(painterResource(R.drawable.bg_block_wave), contentScale = ContentScale.Crop, alpha = if (isDarkPalette()) 0.22f else 1f)
                         .clickable { onOpenMonth() }
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -2212,7 +2248,7 @@ private fun ColumnScope.EmployeeDetails(
                     .height(64.dp)
                     .shadow(3.dp, shape, clip = false)
                     .clip(shape)
-                    .background(Color.White)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current))
                     .clickable { onOpenPremiums() }
                     .padding(horizontal = 16.dp),
             ) {
@@ -2546,7 +2582,7 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
                                     modifier = Modifier
                                         .size(34.dp)
                                         .background(
-                                            if (on) Color(0xFFFFF1E6) else MaterialTheme.colorScheme.surfaceVariant,
+                                            if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                             CircleShape,
                                         ),
                                     contentAlignment = Alignment.Center,
@@ -2951,7 +2987,7 @@ private fun AssetBlockCard(
             .fillMaxHeight()
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current))
             .padding(16.dp),
     ) {
         Column(
@@ -3067,7 +3103,7 @@ private fun DiffBadge(diff: Double) {
         textAlign = TextAlign.Center,
         modifier = Modifier
             .background(
-                if (positive) Color(0xFFE8F5E9) else Color(0xFFFDECEA),
+                if (positive) (if (isDarkPalette()) Color(0xFF1E3524) else Color(0xFFE8F5E9)) else (if (isDarkPalette()) Color(0xFF3B2220) else Color(0xFFFDECEA)),
                 RoundedCornerShape(6.dp),
             )
             .padding(horizontal = 6.dp, vertical = 2.dp),
