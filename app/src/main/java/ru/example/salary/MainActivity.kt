@@ -515,6 +515,7 @@ private fun MainScreen(
             } else {
                 EmployeeHomePremiums(
                     employee = selected,
+                    onOpenDay = onOpenDay,
                     earnings = state.earnings,
                     dataTime = state.dataTime,
                     offline = state.offline,
@@ -541,6 +542,7 @@ private fun ColumnScope.EmployeeHomePremiums(
     offline: Boolean,
     onOpenPremiums: () -> Unit,
     onOpenMonth: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
     schedule: List<ScheduleDay>,
     nextSchedule: List<ScheduleDay>,
     onBack: () -> Unit,
@@ -722,7 +724,7 @@ private fun ColumnScope.EmployeeHomePremiums(
                                 if (index == 0) Color(0xFFFFF0E3)
                                 else Color.Transparent,
                             )
-                            .clickable { onOpenMonth() }
+                            .clickable { onOpenDay(earning.date) }
                             .padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
