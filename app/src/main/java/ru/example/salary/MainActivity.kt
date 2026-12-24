@@ -395,12 +395,6 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
                             vm.clearSelection()
                             go(Screen.MAIN)
                         },
-                        onOpenMonth = { go(Screen.MONTH) },
-                        onOpenDay = { date ->
-                            dayIso = date.toString()
-                            dayFromMonth = false
-                            go(Screen.DAY)
-                        },
                     )
                 } else {
                     MainScreen(
@@ -513,9 +507,8 @@ private fun MainScreen(
                     },
                 )
             } else {
-                EmployeeHomePremiums(
+                EmployeeDetails(
                     employee = selected,
-                    onOpenDay = onOpenDay,
                     earnings = state.earnings,
                     dataTime = state.dataTime,
                     offline = state.offline,
@@ -527,283 +520,6 @@ private fun MainScreen(
                 )
             }
         }
-    }
-}
-
-/**
- * Главный экран выбранного сотрудника. Компоновка повторяет утверждённый референс:
- * имя, две карточки показателей, категории с иконками и история заработка.
- */
-@Composable
-private fun ColumnScope.EmployeeHomePremiums(
-    employee: Employee,
-    earnings: List<DayEarning>,
-    dataTime: Long?,
-    offline: Boolean,
-    onOpenPremiums: () -> Unit,
-    onOpenMonth: () -> Unit,
-    onOpenDay: (LocalDate) -> Unit,
-    schedule: List<ScheduleDay>,
-    nextSchedule: List<ScheduleDay>,
-    onBack: () -> Unit,
-) {
-    val fixed = employee.premiums.firstOrNull { it.name.startsWith("Фикс", ignoreCase = true) }?.amount
-    val common = employee.premiums.firstOrNull {
-        it.name.equals("Премия Общая", ignoreCase = true) ||
-            it.name.equals("Общая премия", ignoreCase = true)
-    }?.amount
-    val categories = employee.premiums
-        .filterNot { it.name.startsWith("Фикс", ignoreCase = true) }
-        .filterNot {
-            it.name.equals("Премия Общая", ignoreCase = true) ||
-                it.name.equals("Общая премия", ignoreCase = true)
-        }
-        .sortedByDescending { it.amount }
-    val recent = earnings.sortedByDescending { it.date }.take(4)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .weight(1f)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                employee.name,
-                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 28.sp),
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                softWrap = false,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            Text(
-                "${employee.store} · ${employee.role}",
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        if (common != null || fixed != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                PremiumSummaryTile(
-                    modifier = Modifier.weight(1f),
-                    icon = IconCoins,
-                    title = "Общая премия",
-                    value = common?.rub() ?: "—",
-                )
-                PremiumSummaryTile(
-                    modifier = Modifier.weight(1f),
-                    icon = IconAward,
-                    title = "Фикс за уровень",
-                    value = fixed?.rub() ?: "—",
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                "По категориям",
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp),
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                "Подробнее ›",
-                modifier = Modifier.clickable(onClick = onOpenPremiums),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        if (categories.isEmpty()) {
-            DesignCard { Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium) }
-        } else {
-            PremiumCompactCard(verticalSpacing = 3.dp, verticalPadding = 10.dp) {
-                categories.forEach { premium ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 29.dp)
-                            .clickable(onClick = onOpenPremiums),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            premiumCategoryIcon(premium.name),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Text(
-                            premium.name,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 17.sp),
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            premium.amount.rub(),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 18.sp),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.End,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                "История заработка",
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                "Все записи ›",
-                modifier = Modifier.clickable(onClick = onOpenMonth),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        if (recent.isEmpty()) {
-            DesignCard(padding = 12.dp) {
-                Text(
-                    "История появится после обновления данных о заработке.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(3.dp, RoundedCornerShape(22.dp), clip = false)
-                    .background(
-                        MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current),
-                        RoundedCornerShape(22.dp),
-                    )
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                recent.forEachIndexed { index, earning ->
-                    val shift = schedule.firstOrNull { it.date == earning.date }
-                        ?: nextSchedule.firstOrNull { it.date == earning.date }
-                    val detail = when {
-                        shift == null -> earning.note?.takeIf { it.isNotBlank() } ?: "Данные о смене не указаны"
-                        shift.hours <= 0.0 -> "Выходной"
-                        shift.note.isNotBlank() -> shift.note
-                        else -> "Смена · ${shift.hours.toInt()} ч"
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(
-                                if (index == 0) Color(0xFFFFF0E3)
-                                else Color.Transparent,
-                            )
-                            .clickable { onOpenDay(earning.date) }
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    when {
-                                        shift == null || shift.hours <= 0.0 -> MaterialTheme.colorScheme.surfaceVariant
-                                        shift.code.equals("II", true) -> Color(0xFFF0E8FF)
-                                        shift.code.equals("ПС", true) -> Color(0xFFFFF0E0)
-                                        else -> Color(0xFFFFF0E3)
-                                    },
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                when {
-                                    shift == null || shift.hours <= 0.0 -> IconSofa
-                                    else -> IconBriefcase
-                                },
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(1.dp),
-                        ) {
-                            Text(
-                                earning.date.format(DATE_FMT),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                detail,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            )
-                        }
-                        Text(
-                            earning.amount?.let { if (it > 0) "+${it.rub()}" else it.rub() } ?: "—",
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(
-                                    if ((earning.amount ?: 0.0) > 0) Color(0xFFD8F4D6)
-                                    else MaterialTheme.colorScheme.surfaceVariant,
-                                )
-                                .padding(horizontal = 9.dp, vertical = 5.dp),
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            color = if ((earning.amount ?: 0.0) > 0) Color(0xFF176B2C)
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                        Icon(
-                            IconChevron,
-                            contentDescription = "Открыть записи",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(15.dp),
-                        )
-                    }
-                    if (index != recent.lastIndex) {
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                            modifier = Modifier.padding(start = 40.dp),
-                        )
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(4.dp))
     }
 }
 
@@ -1992,15 +1708,12 @@ private fun PremiumScreen(
     employee: Employee,
     onBack: () -> Unit,
     onChangeEmployee: () -> Unit,
-    onOpenMonth: () -> Unit,
-    onOpenDay: (LocalDate) -> Unit,
 ) {
     val fixed = employee.premiums.firstOrNull { it.name.startsWith("Фикс") }?.amount
     val common = employee.premiums.firstOrNull { it.name == "Премия Общая" }?.amount
     val categories = employee.premiums
         .filter { !it.name.startsWith("Фикс") && it.name != "Премия Общая" }
         .sortedByDescending { it.amount }
-    val recentEarnings = state.earnings.sortedByDescending { it.date }.take(4)
 
     Scaffold { padding ->
         Column(
@@ -2009,281 +1722,94 @@ private fun PremiumScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                // Свайп вправо — назад на главную.
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            // Этап 3/3: единый ритм отступов по всему экрану, как в эталоне.
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             HomeHeader(state = state, onChangeEmployee = onChangeEmployee)
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // Этап 1/3: отдельный выразительный блок идентификации сотрудника
+            // под оранжевой шапкой, как в утверждённом эталоне.
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     employee.name,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 28.sp),
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = 26.sp,
+                        lineHeight = 32.sp,
+                    ),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
                 Text(
                     "${employee.store} · ${employee.role}",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            // Две компактные карточки в один ряд, как в утверждённом референсе.
+            // Этап 2/3: карточки премий приводим к эталону главной:
+            // крупные читаемые подписи, ровная колонка сумм и спокойные интервалы.
             if (common != null || fixed != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                DesignCard(
+                    padding = 18.dp,
+                    verticalSpacing = 10.dp,
                 ) {
-                    PremiumSummaryTile(
-                        modifier = Modifier.weight(1f),
-                        icon = IconCoins,
-                        title = "Общая премия",
-                        value = common?.rub() ?: "—",
-                    )
-                    PremiumSummaryTile(
-                        modifier = Modifier.weight(1f),
-                        icon = IconAward,
-                        title = "Фикс за уровень",
-                        value = fixed?.rub() ?: "—",
-                    )
+                    common?.let { PremiumInfoRow("Общая премия", it.rub()) }
+                    fixed?.let { PremiumInfoRow("Фикс за уровень", it.rub()) }
                 }
             }
 
             Text(
                 "По категориям",
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 21.sp,
+                    lineHeight = 26.sp,
+                ),
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-
             if (categories.isEmpty()) {
-                DesignCard { Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium) }
+                Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium)
             } else {
-                PremiumCompactCard(verticalSpacing = 2.dp, verticalPadding = 9.dp) {
-                    categories.forEach { premium ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 28.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                premiumCategoryIcon(premium.name),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(21.dp),
-                            )
-                            Text(
-                                premium.name,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 17.sp),
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                premium.amount.rub(),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.End,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
-                    }
-                }
-            }
-
-            // История заработка под категориями повторяет компактную ленту из референса.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    "История заработка",
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    "Все записи ›",
-                    modifier = Modifier.clickable(onClick = onOpenMonth),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            if (recentEarnings.isEmpty()) {
-                DesignCard(padding = 12.dp) {
-                    Text("История появится после обновления данных о заработке.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(3.dp, RoundedCornerShape(22.dp), clip = false)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current), RoundedCornerShape(22.dp))
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                DesignCard(
+                    padding = 18.dp,
+                    verticalSpacing = 11.dp,
                 ) {
-                    recentEarnings.forEachIndexed { index, earning ->
-                        val shift = state.schedule.firstOrNull { it.date == earning.date }
-                        val detail = when {
-                            shift == null -> earning.note?.takeIf { it.isNotBlank() } ?: "Данные о смене не указаны"
-                            shift.hours <= 0.0 -> "Выходной"
-                            shift.note.isNotBlank() -> shift.note
-                            else -> "Смена · ${shift.hours.toInt()} ч"
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (index == 0) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f) else Color.Transparent)
-                                .clickable { onOpenDay(earning.date) }
-                                .padding(horizontal = 8.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
-                        ) {
-                            Icon(
-                                if ((shift?.hours ?: 0.0) > 0.0) IconBriefcase else IconSofa,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(23.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(
-                                    earning.date.format(DATE_FMT),
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    detail,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                )
-                            }
-                            Text(
-                                earning.amount?.rub() ?: "—",
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(if ((earning.amount ?: 0.0) > 0) Color(0xFFD8F4D6) else MaterialTheme.colorScheme.surfaceVariant)
-                                    .padding(horizontal = 9.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                color = if ((earning.amount ?: 0.0) > 0) Color(0xFF176B2C) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                            Icon(IconChevron, contentDescription = "Открыть день", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
-                        }
-                        if (index != recentEarnings.lastIndex) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), modifier = Modifier.padding(start = 39.dp))
-                        }
-                    }
+                    categories.forEach { PremiumInfoRow(it.name, it.amount.rub()) }
                 }
             }
-            Spacer(Modifier.height(4.dp))
         }
     }
-}
-
-@Composable
-private fun PremiumSummaryTile(
-    modifier: Modifier,
-    icon: ImageVector,
-    title: String,
-    value: String,
-) {
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        modifier = modifier
-            .height(64.dp)
-            .shadow(3.dp, shape, clip = false)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current), shape)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(27.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(title, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, softWrap = false)
-            Text(value, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 20.sp), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, softWrap = false)
-        }
-    }
-}
-
-private fun premiumCategoryIcon(name: String): ImageVector = when {
-    name.contains("продажи", ignoreCase = true) -> IconCart
-    name.contains("услуги", ignoreCase = true) && name.contains("КБТ", ignoreCase = true) -> IconMonitor
-    name.contains("услуги", ignoreCase = true) -> Icons.Filled.Settings
-    name.contains("гарант", ignoreCase = true) -> IconShield
-    name.contains("выдач", ignoreCase = true) -> IconPackage
-    name.contains("разгруз", ignoreCase = true) -> IconForklift
-    name.contains("3нд", ignoreCase = true) -> IconDocument
-    else -> IconCoins
-}
-
-@Composable
-private fun PremiumCompactCard(
-    verticalSpacing: Dp,
-    verticalPadding: Dp,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val shape = RoundedCornerShape(24.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(3.dp, shape, clip = false)
-            .background(
-                MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current),
-                shape,
-            )
-            .padding(horizontal = 16.dp, vertical = verticalPadding),
-        verticalArrangement = Arrangement.spacedBy(verticalSpacing),
-        content = content,
-    )
 }
 
 @Composable
 private fun PremiumInfoRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.5.sp,
-                lineHeight = 20.sp,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
             ),
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            softWrap = false,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
             ),
             fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End,
             maxLines = 1,
-            softWrap = false,
         )
     }
 }
@@ -2965,33 +2491,6 @@ private val IconHelp: ImageVector by lazy {
 }
 private val IconChevronDown: ImageVector by lazy {
     strokeIcon("chevron_down", "M30 48L64 82L98 48")
-}
-private val IconAward: ImageVector by lazy {
-    strokeIcon("award", "M64 12A30 30 0 1 0 64 72A30 30 0 1 0 64 12Z M45 68L38 116L64 101L90 116L83 68")
-}
-private val IconCart: ImageVector by lazy {
-    strokeIcon("cart", "M14 20H28L40 86H101L114 42H34 M45 55H107 M49 104A6 6 0 1 0 49 116A6 6 0 1 0 49 104Z M94 104A6 6 0 1 0 94 116A6 6 0 1 0 94 104Z")
-}
-private val IconShield: ImageVector by lazy {
-    strokeIcon("shield", "M64 12L108 29V59C108 87 90 106 64 118C38 106 20 87 20 59V29Z M43 64L57 78L87 47")
-}
-private val IconPackage: ImageVector by lazy {
-    strokeIcon("package", "M16 38L64 14L112 38V91L64 116L16 91Z M16 38L64 64L112 38 M64 64V116 M40 26L88 51V76")
-}
-private val IconForklift: ImageVector by lazy {
-    strokeIcon("forklift", "M20 20V91H75V62H93L108 91V105H20 M20 46H52V91 M75 62V20H96V62 M96 20V91H116 M34 104A8 8 0 1 0 34 120A8 8 0 1 0 34 104Z M88 104A8 8 0 1 0 88 120A8 8 0 1 0 88 104Z")
-}
-private val IconDocument: ImageVector by lazy {
-    strokeIcon("document", "M28 12H82L104 34V112H28Z M82 12V34H104 M43 57H87 M43 76H87 M43 95H76")
-}
-private val IconMonitor: ImageVector by lazy {
-    strokeIcon("monitor", "M14 20H114V91H14Z M52 91V108H76V91 M38 108H90")
-}
-private val IconBriefcase: ImageVector by lazy {
-    strokeIcon("briefcase", "M18 42H110V108H18Z M44 42V24H84V42 M18 66H110 M54 64V74H74V64")
-}
-private val IconSofa: ImageVector by lazy {
-    strokeIcon("sofa", "M24 64V45A12 12 0 0 1 48 45V62H80V45A12 12 0 0 1 104 45V64 M16 60A10 10 0 0 1 26 70V96H102V70A10 10 0 0 1 112 60V108H16Z")
 }
 private val IconGift: ImageVector by lazy {
     strokeIcon("gift", "M18 52H110V100A10 10 0 0 1 100 110H28A10 10 0 0 1 18 100Z M12 40H116V52H12Z M64 40V110 M64 40C56 22 36 14 32 26C29 36 46 40 64 40Z M64 40C72 22 92 14 96 26C99 36 82 40 64 40Z")
