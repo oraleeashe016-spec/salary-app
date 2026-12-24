@@ -3116,9 +3116,8 @@ private fun SourceGroup(
     statusIcon: Int?,
     onSave: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    DesignCard(verticalSpacing = 12.dp, padding = 16.dp) {
         Row(
-            modifier = Modifier.padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -3147,69 +3146,68 @@ private fun SourceGroup(
                 )
             }
         }
-        DesignCard(verticalSpacing = 12.dp, padding = 16.dp) {
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedTextField(
-                value = link,
-                onValueChange = onLinkChange,
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                leadingIcon = {
-                    Image(
-                        painter = painterResource(R.drawable.ic_link),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                onClick = onSave,
-                enabled = link.isNotBlank() && !loading,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-            ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = link,
+            onValueChange = onLinkChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+            shape = RoundedCornerShape(14.dp),
+            leadingIcon = {
                 Image(
-                    painter = painterResource(R.drawable.ic_refresh),
+                    painter = painterResource(R.drawable.ic_link),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    if (loading) "Обновляем…" else "Сохранить и обновить",
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = onSave,
+            enabled = link.isNotBlank() && !loading,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_refresh),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (loading) "Обновляем…" else "Сохранить и обновить",
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            )
+        }
+        error?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            statusIcon?.let {
+                Image(
+                    painter = painterResource(it),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
                 )
             }
-            error?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                statusIcon?.let {
-                    Image(
-                        painter = painterResource(it),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-                Text(
-                    statusText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                statusText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
