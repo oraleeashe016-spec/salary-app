@@ -513,7 +513,7 @@ private fun MainScreen(
                     },
                 )
             } else {
-                EmployeeDetails(
+                EmployeeHomePremiums(
                     employee = selected,
                     earnings = state.earnings,
                     dataTime = state.dataTime,
@@ -526,6 +526,282 @@ private fun MainScreen(
                 )
             }
         }
+    }
+}
+
+/**
+ * Главный экран выбранного сотрудника. Компоновка повторяет утверждённый референс:
+ * имя, две карточки показателей, категории с иконками и история заработка.
+ */
+@Composable
+private fun ColumnScope.EmployeeHomePremiums(
+    employee: Employee,
+    earnings: List<DayEarning>,
+    dataTime: Long?,
+    offline: Boolean,
+    onOpenPremiums: () -> Unit,
+    onOpenMonth: () -> Unit,
+    schedule: List<ScheduleDay>,
+    nextSchedule: List<ScheduleDay>,
+    onBack: () -> Unit,
+) {
+    val fixed = employee.premiums.firstOrNull { it.name.startsWith("Фикс", ignoreCase = true) }?.amount
+    val common = employee.premiums.firstOrNull {
+        it.name.equals("Премия Общая", ignoreCase = true) ||
+            it.name.equals("Общая премия", ignoreCase = true)
+    }?.amount
+    val categories = employee.premiums
+        .filterNot { it.name.startsWith("Фикс", ignoreCase = true) }
+        .filterNot {
+            it.name.equals("Премия Общая", ignoreCase = true) ||
+                it.name.equals("Общая премия", ignoreCase = true)
+        }
+        .sortedByDescending { it.amount }
+    val recent = earnings.sortedByDescending { it.date }.take(4)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                employee.name,
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 28.sp),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            Text(
+                "${employee.store} · ${employee.role}",
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (common != null || fixed != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                PremiumSummaryTile(
+                    modifier = Modifier.weight(1f),
+                    icon = IconCoins,
+                    title = "Общая премия",
+                    value = common?.rub() ?: "—",
+                )
+                PremiumSummaryTile(
+                    modifier = Modifier.weight(1f),
+                    icon = IconAward,
+                    title = "Фикс за уровень",
+                    value = fixed?.rub() ?: "—",
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                "По категориям",
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                "Подробнее ›",
+                modifier = Modifier.clickable(onClick = onOpenPremiums),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+
+        if (categories.isEmpty()) {
+            DesignCard { Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium) }
+        } else {
+            PremiumCompactCard(verticalSpacing = 3.dp, verticalPadding = 10.dp) {
+                categories.forEach { premium ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 29.dp)
+                            .clickable(onClick = onOpenPremiums),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            premiumCategoryIcon(premium.name),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Text(
+                            premium.name,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 17.sp),
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            premium.amount.rub(),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 18.sp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                "История заработка",
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                "Все записи ›",
+                modifier = Modifier.clickable(onClick = onOpenMonth),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+
+        if (recent.isEmpty()) {
+            DesignCard(padding = 12.dp) {
+                Text(
+                    "История появится после обновления данных о заработке.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(3.dp, RoundedCornerShape(22.dp), clip = false)
+                    .background(
+                        MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current),
+                        RoundedCornerShape(22.dp),
+                    )
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                recent.forEachIndexed { index, earning ->
+                    val shift = schedule.firstOrNull { it.date == earning.date }
+                        ?: nextSchedule.firstOrNull { it.date == earning.date }
+                    val detail = when {
+                        shift == null -> earning.note?.takeIf { it.isNotBlank() } ?: "Данные о смене не указаны"
+                        shift.hours <= 0.0 -> "Выходной"
+                        shift.note.isNotBlank() -> shift.note
+                        else -> "Смена · ${shift.hours.toInt()} ч"
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (index == 0) Color(0xFFFFF0E3)
+                                else Color.Transparent,
+                            )
+                            .clickable { onOpenMonth() }
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    when {
+                                        shift == null || shift.hours <= 0.0 -> MaterialTheme.colorScheme.surfaceVariant
+                                        shift.code.equals("II", true) -> Color(0xFFF0E8FF)
+                                        shift.code.equals("ПС", true) -> Color(0xFFFFF0E0)
+                                        else -> Color(0xFFFFF0E3)
+                                    },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                when {
+                                    shift == null || shift.hours <= 0.0 -> IconSofa
+                                    else -> IconBriefcase
+                                },
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(1.dp),
+                        ) {
+                            Text(
+                                earning.date.format(DATE_FMT),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                detail,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(
+                            earning.amount?.let { if (it > 0) "+${it.rub()}" else it.rub() } ?: "—",
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    if ((earning.amount ?: 0.0) > 0) Color(0xFFD8F4D6)
+                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                )
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            color = if ((earning.amount ?: 0.0) > 0) Color(0xFF176B2C)
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        Icon(
+                            IconChevron,
+                            contentDescription = "Открыть записи",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
+                    if (index != recent.lastIndex) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            modifier = Modifier.padding(start = 40.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
     }
 }
 
