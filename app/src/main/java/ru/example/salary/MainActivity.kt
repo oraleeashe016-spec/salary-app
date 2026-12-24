@@ -1725,7 +1725,7 @@ private fun PremiumScreen(
                 // Свайп вправо — назад на главную.
                 .horizontalSwipe(onSwipeLeft = {}, onSwipeRight = onBack),
             // Этап 3/3: единый ритм отступов по всему экрану, как в эталоне.
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HomeHeader(state = state, onChangeEmployee = onChangeEmployee)
             // Этап 1/3: отдельный выразительный блок идентификации сотрудника
@@ -1752,8 +1752,8 @@ private fun PremiumScreen(
             // крупные читаемые подписи, ровная колонка сумм и спокойные интервалы.
             if (common != null || fixed != null) {
                 DesignCard(
-                    padding = 18.dp,
-                    verticalSpacing = 10.dp,
+                    padding = 16.dp,
+                    verticalSpacing = 8.dp,
                 ) {
                     common?.let { PremiumInfoRow("Общая премия", it.rub()) }
                     fixed?.let { PremiumInfoRow("Фикс за уровень", it.rub()) }
@@ -1773,8 +1773,8 @@ private fun PremiumScreen(
                 Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium)
             } else {
                 DesignCard(
-                    padding = 18.dp,
-                    verticalSpacing = 11.dp,
+                    padding = 16.dp,
+                    verticalSpacing = 8.dp,
                 ) {
                     categories.forEach { PremiumInfoRow(it.name, it.amount.rub()) }
                 }
