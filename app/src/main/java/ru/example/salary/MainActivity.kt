@@ -497,8 +497,7 @@ private fun MainScreen(
             }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-            val selected = state.selected
-            if (selected == null) {
+            val selected = state.selected            if (selected == null) {
                 EmployeePicker(
                     employees = state.employees,
                     onPick = { employee ->
@@ -997,8 +996,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
     // Блик ходит по капсуле, пока идёт обновление данных; когда данные загружены, остаётся статичный градиент.
     val sweep = remember { Animatable(1f) }
     LaunchedEffect(state.loading) {
-        // Смена состояния перезапускает эффект и обрывает текущий проход: при окончании загрузки блик сразу гаснет.
-        if (!state.loading) {
+        // Смена состояния перезапускает эффект и обрывает текущий проход: при окончании загрузки блик сразу гаснет.        if (!state.loading) {
             sweep.snapTo(1f)
             return@LaunchedEffect
         }
@@ -1497,8 +1495,7 @@ private fun SettingsMenu(onOpen: (String) -> Unit) {
             val cardShape = RoundedCornerShape(16.dp)
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(3.dp, cardShape, clip = false)
+                    .fillMaxWidth()                    .shadow(3.dp, cardShape, clip = false)
                     .background(
                         MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current),
                         cardShape,
@@ -1787,29 +1784,33 @@ private fun PremiumScreen(
 private fun PremiumInfoRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 17.sp,
-                lineHeight = 22.sp,
+                fontSize = 15.5.sp,
+                lineHeight = 20.sp,
             ),
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 17.sp,
-                lineHeight = 22.sp,
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
             ),
             fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End,
             maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -1997,8 +1998,7 @@ private fun MonthScreen(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(20.dp))
                                         .background(MaterialTheme.colorScheme.primary)
-                                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                                ) {
+                                        .padding(horizontal = 10.dp, vertical = 4.dp),                                ) {
                                     Text(
                                         amount?.let { if (it > 0) "+" + it.rub() else it.rub() } ?: "—",
                                         style = MaterialTheme.typography.bodyLarge,
@@ -2497,8 +2497,7 @@ private val IconGift: ImageVector by lazy {
 }
 private val IconCalendar: ImageVector by lazy {
     strokeIcon("calendar", "M28 24H100A10 10 0 0 1 110 34V100A10 10 0 0 1 100 110H28A10 10 0 0 1 18 100V34A10 10 0 0 1 28 24Z M18 50H110 M42 12V34 M86 12V34 M42 72H42.01 M64 72H64.01 M86 72H86.01 M42 92H42.01 M64 92H64.01")
-}
-private val IconCoins: ImageVector by lazy {
+}private val IconCoins: ImageVector by lazy {
     strokeIcon("coins", "M20 40A28 10 0 1 0 76 40A28 10 0 1 0 20 40Z M20 40V66C20 72 33 76 48 76S76 72 76 66V40 M20 58C20 64 33 68 48 68S76 64 76 58 M68 64A28 10 0 1 0 124 64A28 10 0 1 0 68 64Z M68 64V88C68 94 81 98 96 98S124 94 124 88V64 M68 82C68 88 81 92 96 92S124 88 124 82")
 }
 private val IconSun: ImageVector by lazy {
@@ -2997,8 +2996,7 @@ private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>)
         androidx.compose.ui.graphics.ColorFilter.colorMatrix(
             androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) },
         )
-    }
-    items.forEachIndexed { index, a ->
+    }    items.forEachIndexed { index, a ->
         DesignCard(padding = 12.dp, verticalSpacing = 0.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
