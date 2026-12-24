@@ -16,6 +16,7 @@ import ru.example.salary.data.DataUpdater
 import ru.example.salary.data.DayEarning
 import ru.example.salary.data.Employee
 import ru.example.salary.data.EmployeeCache
+import ru.example.salary.data.ScheduleCache
 import ru.example.salary.data.ScheduleDay
 import ru.example.salary.data.ScheduleParser
 import ru.example.salary.data.SheetRepository
@@ -120,6 +121,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(selected = employee, earnings = dailyEarnings(snapshots.history(name)))
         }
+        restoreScheduleFromCache(name)
+    }
+
+    /** Показывает последний сохранённый график, пока не получен свежий (или если сети нет). */
+    private fun restoreScheduleFromCache(name: String) {
+        val cached = ScheduleCache.load(getApplication(), name) ?: return
+        val now = YearMonth.now(ZoneId.systemDefault())
+        val current = cached.days.filter { YearMonth.from(it.date) == now }
+        val next = cached.days.filter { YearMonth.from(it.date) == now.plusMonths(1) }
+        if (current.isEmpty() && next.isEmpty()) return
+        _state.update {
+            if (it.schedule.isNotEmpty()) it
+            else it.copy(schedule = current, nextSchedule = next, scheduleTime = cached.savedAt)
+        }
     }
 
     /** Сохраняет ссылку на таблицу графика. Загрузка данных графика будет добавлена отдельно. */
@@ -163,6 +178,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             result.onSuccess { (days, next) ->
+                if (days.isNotEmpty()) ScheduleCache.save(getApplication(), name, days + next)
                 _state.update {
                     it.copy(
                         schedule = days,
@@ -179,6 +195,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         scheduleError = e.message ?: "Не удалось загрузить график",
                     )
                 }
+                restoreScheduleFromCache(name)
             }
         }
     }
