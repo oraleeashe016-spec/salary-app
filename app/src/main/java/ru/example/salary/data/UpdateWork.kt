@@ -44,7 +44,7 @@ object DataUpdater {
             employees.filter { e -> previous[e.name]?.let { it != e.currentPay } ?: false }
         }
 
-        SnapshotStore(context).save(LocalDate.now(), employees)
+        SnapshotStore(context).save(LocalDate.now().minusDays(1), employees)
         EmployeeCache.save(context, employees)
         SalaryWidget.updateAll(context)
         settings.lastValues = employees.associate { it.name to it.currentPay }
