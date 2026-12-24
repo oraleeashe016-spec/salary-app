@@ -577,13 +577,28 @@ private fun buildNotices(state: UiState): List<Notice> {
     val today = LocalDate.now(ZoneId.systemDefault())
     fun shiftNotice(day: LocalDate, label: String): Notice? {
         val d = state.schedule.find { it.date == day } ?: return null
+        val normalizedCode = d.code.uppercase()
+            .replace('C', 'С')
+            .replace('І', 'I')
+        val shiftTitle = when (normalizedCode) {
+            "I", "1С" -> "1-я смена"
+            "II", "2С" -> "2-я смена"
+            "ПС" -> "Полная смена"
+            else -> null
+        }
         val title = when {
-            d.hours > 0 -> "$label смена"
+            shiftTitle != null && d.hours > 0 -> "$label · $shiftTitle"
             d.code == "В" -> "$label выходной"
             d.code == "ОТ" -> "$label отпуск"
+            d.hours > 0 -> "$label · Смена"
             else -> return null
         }
-        val text = if (d.code == "В") "Отдыхайте" else d.note
+        val text = when {
+            d.hours > 0 -> d.note
+            d.code == "В" -> "Отдыхайте"
+            d.code == "ОТ" -> "Желаем хорошего отдыха"
+            else -> d.note
+        }
         return Notice("shift-$day", label.uppercase(), title, text)
     }
     val yesterday = today.minusDays(1)
