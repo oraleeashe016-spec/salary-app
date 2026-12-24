@@ -1874,7 +1874,7 @@ private fun PremiumScreen(
                             horizontalArrangement = Arrangement.spacedBy(9.dp),
                         ) {
                             Icon(
-                                if (shift?.hours ?: 0.0 > 0.0) IconBriefcase else IconSofa,
+                                if ((shift?.hours ?: 0.0) > 0.0) IconBriefcase else IconSofa,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(23.dp),
