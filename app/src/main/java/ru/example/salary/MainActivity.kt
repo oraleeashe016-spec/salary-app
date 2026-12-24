@@ -1727,11 +1727,25 @@ private fun PremiumScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HomeHeader(state = state, onChangeEmployee = onChangeEmployee)
-            Text(employee.name, style = MaterialTheme.typography.titleLarge)
-            Text(
-                "${employee.store} · ${employee.role}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            // Этап 1/3: отдельный выразительный блок идентификации сотрудника
+            // под оранжевой шапкой, как в утверждённом эталоне.
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    employee.name,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = 26.sp,
+                        lineHeight = 32.sp,
+                    ),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    "${employee.store} · ${employee.role}",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             if (common != null || fixed != null) {
                 DesignCard {
