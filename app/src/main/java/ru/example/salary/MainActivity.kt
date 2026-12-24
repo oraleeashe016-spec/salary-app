@@ -557,11 +557,80 @@ private fun buildNotices(state: UiState): List<Notice> {
             key = "earn-$yesterday",
             group = "ВЧЕРА",
             title = "Заработок за вчера",
-            text = earned?.let { "+" + it.rub() } ?: "Данных за вчера пока нет",
+            text = earned?.let { "+" + it.rub() } ?: EARN_NO_DATA,
         ),
         shiftNotice(today, "Сегодня"),
         shiftNotice(today.plusDays(1), "Завтра"),
     )
+}
+
+/** Сколько последних уведомлений хранится в истории. */
+private const val NOTICE_HISTORY_LIMIT = 31
+
+/** Заглушка заработка, пока данных за вчера нет: не должна затирать уже сохранённую сумму. */
+private const val EARN_NO_DATA = "Данных за вчера пока нет"
+
+private fun loadNoticeHistory(prefs: android.content.SharedPreferences): List<Notice> = try {
+    val arr = org.json.JSONArray(prefs.getString("history", "[]") ?: "[]")
+    (0 until arr.length()).map {
+        val o = arr.getJSONObject(it)
+        Notice(o.getString("k"), o.getString("g"), o.getString("t"), o.getString("x"))
+    }
+} catch (e: Exception) {
+    emptyList()
+}
+
+private fun saveNoticeHistory(prefs: android.content.SharedPreferences, list: List<Notice>) {
+    try {
+        val arr = org.json.JSONArray()
+        list.forEach {
+            arr.put(
+                org.json.JSONObject()
+                    .put("k", it.key).put("g", it.group).put("t", it.title).put("x", it.text),
+            )
+        }
+        prefs.edit().putString("history", arr.toString()).apply()
+    } catch (e: Exception) {
+        // Без сохранения история просто пересоберётся из текущих данных.
+    }
+}
+
+/** Добавляет новые уведомления в историю, обновляет совпавшие по ключу и оставляет последние 31. */
+private fun mergeNoticeHistory(stored: List<Notice>, fresh: List<Notice>): List<Notice> {
+    val result = stored.toMutableList()
+    fresh.forEach { n ->
+        val i = result.indexOfFirst { it.key == n.key }
+        when {
+            i < 0 -> result.add(n)
+            n.text == EARN_NO_DATA -> Unit
+            else -> result[i] = n
+        }
+    }
+    return result.takeLast(NOTICE_HISTORY_LIMIT)
+}
+
+private fun relDayLabel(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> "Сегодня"
+    today.plusDays(1) -> "Завтра"
+    today.minusDays(1) -> "Вчера"
+    else -> date.format(DateTimeFormatter.ofPattern("dd.MM"))
+}
+
+/** Пересчитывает подписи старых уведомлений относительно сегодняшнего дня. */
+private fun relabelNotice(n: Notice, today: LocalDate): Notice {
+    val date = runCatching { LocalDate.parse(n.key.substringAfter('-')) }.getOrNull() ?: return n
+    val label = relDayLabel(date, today)
+    return when {
+        n.key.startsWith("shift-") ->
+            n.copy(group = label.uppercase(), title = label + " " + n.title.substringAfter(' ', n.title))
+        n.key.startsWith("earn-") ->
+            n.copy(
+                group = label.uppercase(),
+                title = if (date == today.minusDays(1)) "Заработок за вчера"
+                else "Заработок за " + date.format(DateTimeFormatter.ofPattern("dd.MM")),
+            )
+        else -> n
+    }
 }
 
 /** Объём шапок: верхний блик и затенённая нижняя кромка поверх градиента. */
@@ -823,7 +892,14 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             },
         )
     }
-    val notices = remember(state.schedule, state.earnings) { buildNotices(state) }
+    val freshNotices = remember(state.schedule, state.earnings) { buildNotices(state) }
+    // История: последние 31 уведомление хранятся на устройстве и переживают перезапуск.
+    val notices = remember(freshNotices) {
+        val merged = mergeNoticeHistory(loadNoticeHistory(notifPrefs), freshNotices)
+        saveNoticeHistory(notifPrefs, merged)
+        val today = LocalDate.now(ZoneId.systemDefault())
+        merged.map { relabelNotice(it, today) }
+    }
     val unreadCount = notices.count { it.key !in readKeys }
     // Колокольчик покачивается каждые 1.5 с, пока есть непрочитанные уведомления.
     val bellSwing = remember { Animatable(0f) }
@@ -856,7 +932,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             readKeys = readKeys,
             onReadAll = {
                 readKeys = notices.map { it.key }
-                // Храним только ключи текущих уведомлений, старые не копим.
+                // Помечаем прочитанными все уведомления из истории (до 31).
                 try {
                     notifPrefs.edit().putStringSet("read", readKeys.toSet()).apply()
                 } catch (e: Exception) {
@@ -2558,30 +2634,32 @@ private fun PaymentsTab(employee: Employee, schedule: List<ScheduleDay>) {
     val store = remember { NotesStore(context) }
     // По умолчанию открыта страница «Заметки» (0).
     var section by rememberSaveable { mutableStateOf(0) }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        val selectedColors = ButtonDefaults.buttonColors()
-        val idleColors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-        Button(
-            onClick = { section = 0 },
-            shape = RoundedCornerShape(16.dp),
-            colors = if (section == 0) selectedColors else idleColors,
-            modifier = Modifier.weight(1f).height(48.dp),
+    DesignCard(padding = 6.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Заметки", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-        }
-        Button(
-            onClick = { section = 1 },
-            shape = RoundedCornerShape(16.dp),
-            colors = if (section == 1) selectedColors else idleColors,
-            modifier = Modifier.weight(1f).height(48.dp),
-        ) {
-            Text("Достижения", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            val selectedColors = ButtonDefaults.buttonColors()
+            val idleColors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Button(
+                onClick = { section = 0 },
+                shape = RoundedCornerShape(18.dp),
+                colors = if (section == 0) selectedColors else idleColors,
+                modifier = Modifier.weight(1f).height(48.dp),
+            ) {
+                Text("Заметки", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            }
+            Button(
+                onClick = { section = 1 },
+                shape = RoundedCornerShape(18.dp),
+                colors = if (section == 1) selectedColors else idleColors,
+                modifier = Modifier.weight(1f).height(48.dp),
+            ) {
+                Text("Достижения", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            }
         }
     }
     if (section == 0) NotesSection(store) else AchievementsSection(employee, schedule)
