@@ -67,8 +67,10 @@ abstract class SalaryVariantWidget : AppWidgetProvider() {
         val views = RemoteViews(context.packageName, layoutRes)
         val provider = javaClass
         val cached = EmployeeCache.load(context)
-        val name = AppSettings(context).selectedEmployee
-        val employee = name?.let { n -> cached?.employees?.find { it.name == n } }
+        val key = AppSettings(context).selectedEmployee
+        val employee = key?.let { k ->
+            cached?.employees?.find { it.id == k } ?: cached?.employees?.find { it.name == k }
+        }
         val visible = WidgetPrefs.amountVisible(context)
         val shift = WidgetPrefs.shift(context)
 
