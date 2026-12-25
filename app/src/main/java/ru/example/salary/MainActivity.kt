@@ -2420,13 +2420,13 @@ private fun ColumnScope.EmployeeDetails(
     schedule: List<ScheduleDay>,
     nextSchedule: List<ScheduleDay>,
     onBack: () -> Unit,
-) {
+ ) {
+    val glass = LocalGlassTheme.current
     LazyColumn(
         modifier = Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            val glass = LocalGlassTheme.current
             DesignCard(padding = 0.dp, verticalSpacing = 0.dp) {
                 Column(
                     modifier = Modifier
