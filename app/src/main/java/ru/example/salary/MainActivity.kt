@@ -385,12 +385,14 @@ private fun GlassBackdrop() {
                 center = Offset(w * x, h * y),
             )
         }
-        // Приглушённые голубой, фиолетовый и розовый создают эффект глубины,
-        // как под системными полупрозрачными материалами iOS.
-        glow(Color(0x38007AFF), 0.02f, 0.10f, 0.95f)
-        glow(Color(0x2EAF52DE), 0.96f, 0.38f, 0.82f)
-        glow(Color(0x24FF2D55), 0.12f, 0.82f, 0.76f)
-        glow(Color(0x285AC8FA), 0.92f, 0.94f, 0.72f)
+        // Насыщенные мягкие световые пятна, как на обоях iOS: их цвет просвечивает
+        // сквозь полупрозрачные карточки и создаёт настоящий эффект Liquid Glass.
+        glow(Color(0x665AC8FA), 0.06f, 0.08f, 1.05f)
+        glow(Color(0x525E5CE6), 0.98f, 0.24f, 0.95f)
+        glow(Color(0x4DAF52DE), 0.92f, 0.62f, 0.88f)
+        glow(Color(0x42FF2D55), 0.08f, 0.78f, 0.86f)
+        glow(Color(0x4D5AC8FA), 0.88f, 0.95f, 0.85f)
+        glow(Color(0x3830D158), 0.48f, 0.45f, 0.72f)
     }
 }
 
@@ -426,7 +428,7 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
                         .fillMaxSize()
                         .background(
                             if (glass) Brush.linearGradient(
-                                colors = listOf(Color(0xFFF7F7FA), Color(0xFFF2F2F7), Color(0xFFF5F5F7)),
+                                colors = listOf(Color(0xFFEAF4FF), Color(0xFFF3EEFF), Color(0xFFFFF0F5)),
                                 start = Offset.Zero,
                                 end = Offset(900f, 1700f),
                             ) else SolidColor(scheme.background),
@@ -466,6 +468,7 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
     BackHandler(enabled = screen != Screen.MAIN) { go(Screen.MAIN) }
 
     Scaffold(
+        containerColor = Color.Transparent,
         bottomBar = {
             BottomNav(
                 selected = if (screen == Screen.SETTINGS) 3 else tab,
@@ -575,7 +578,7 @@ private fun MainScreen(
         previous = null
         state.employees.firstOrNull { it.name == name }?.let(vm::select)
     }
-    Scaffold { padding ->
+    Scaffold(containerColor = Color.Transparent) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -645,25 +648,33 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
         "Настройки" to Icons.Filled.Settings,
     )
     val glass = LocalGlassTheme.current
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(32.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 20.dp, vertical = 12.dp)
             .shadow(
-                if (glass) 12.dp else 6.dp,
+                if (glass) 18.dp else 6.dp,
                 shape,
                 clip = false,
-                ambientColor = if (glass) Color(0x103C465A) else Color.Unspecified,
-                spotColor = if (glass) Color(0x183C465A) else Color.Unspecified,
+                ambientColor = if (glass) Color(0x143C465A) else Color.Unspecified,
+                spotColor = if (glass) Color(0x1F3C465A) else Color.Unspecified,
             )
             .clip(shape)
             .background(
-                if (glass) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.surface,
+                if (glass) Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.64f), Color.White.copy(alpha = 0.42f)),
+                ) else SolidColor(MaterialTheme.colorScheme.surface),
                 shape,
             )
-            .then(if (glass) Modifier.border(0.7.dp, Color.White.copy(alpha = 0.82f), shape) else Modifier)
-            .padding(5.dp),
+            .then(
+                if (glass) Modifier.border(
+                    1.dp,
+                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.3f))),
+                    shape,
+                ) else Modifier,
+            )
+            .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items.forEachIndexed { index, (label, icon) ->
@@ -674,9 +685,9 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
                 modifier = Modifier
                     .weight(1f)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(26.dp))
                     .background(
-                        if (active) MaterialTheme.colorScheme.primary.copy(alpha = if (glass) 0.11f else 0.14f)
+                        if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                         else Color.Transparent,
                     )
                     .clickable { onPick(index) },
@@ -827,28 +838,28 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
     val glass = LocalGlassTheme.current
     val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
     val end = MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(28.dp)
     return this
         .fillMaxWidth()
         .padding(top = 4.dp)
         .height(height)
         .shadow(
-            elevation = if (glass) 10.dp else 14.dp,
+            elevation = if (glass) 16.dp else 14.dp,
             shape = shape,
-            ambientColor = if (glass) Color(0x103C465A) else Color(0x66FF7900),
-            spotColor = if (glass) Color(0x163C465A) else Color(0x80FF7900),
+            ambientColor = if (glass) Color(0x123C465A) else Color(0x66FF7900),
+            spotColor = if (glass) Color(0x1F3C465A) else Color(0x80FF7900),
         )
         .clip(shape)
         .background(
             if (glass) Brush.verticalGradient(
-                colors = listOf(Color(0xD1FFFFFF), Color(0xB8FFFFFF)),
+                colors = listOf(Color(0xA8FFFFFF), Color(0x7AFFFFFF)),
             ) else Brush.horizontalGradient(listOf(base, end)),
             shape,
         )
         .then(
             if (glass) Modifier.border(
-                0.7.dp,
-                Color.White.copy(alpha = 0.78f),
+                1.dp,
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.32f))),
                 shape,
             ) else Modifier
         )
@@ -1160,33 +1171,33 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
     val glass = LocalGlassTheme.current
     val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
     val end = MaterialTheme.colorScheme.primary
-    val headerShape = RoundedCornerShape(26.dp)
+    val headerShape = RoundedCornerShape(28.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
             .height(88.dp)
             .shadow(
-                elevation = if (glass) 10.dp else 14.dp,
+                elevation = if (glass) 16.dp else 14.dp,
                 shape = headerShape,
-                ambientColor = if (glass) Color(0x103C465A) else Color(0x66FF7900),
-                spotColor = if (glass) Color(0x163C465A) else Color(0x80FF7900),
+                ambientColor = if (glass) Color(0x123C465A) else Color(0x66FF7900),
+                spotColor = if (glass) Color(0x1F3C465A) else Color(0x80FF7900),
             )
             .clip(headerShape)
             .drawBehind {
-                val radius = CornerRadius(26.dp.toPx())
+                val radius = CornerRadius(28.dp.toPx())
                 if (glass) {
                     drawRoundRect(
                         brush = Brush.verticalGradient(
-                            colors = listOf(Color(0xD1FFFFFF), Color(0xB8FFFFFF)),
+                            colors = listOf(Color(0xA8FFFFFF), Color(0x7AFFFFFF)),
                         ),
                         cornerRadius = radius,
                     )
                     drawLine(
-                        color = Color.White.copy(alpha = 0.88f),
-                        start = Offset(24.dp.toPx(), 0.7.dp.toPx()),
-                        end = Offset(size.width - 24.dp.toPx(), 0.7.dp.toPx()),
-                        strokeWidth = 0.7.dp.toPx(),
+                        color = Color.White.copy(alpha = 0.92f),
+                        start = Offset(24.dp.toPx(), 0.8.dp.toPx()),
+                        end = Offset(size.width - 24.dp.toPx(), 0.8.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
                     )
                 } else {
                     drawRoundRect(brush = Brush.horizontalGradient(listOf(base, end)), cornerRadius = radius)
@@ -1207,8 +1218,8 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                 }
             }
             .then(if (glass) Modifier.border(
-                0.7.dp,
-                Color.White.copy(alpha = 0.78f),
+                1.dp,
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.32f))),
                 headerShape,
             ) else Modifier)
             .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
@@ -1413,7 +1424,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
     val currentPage = SETTINGS_PAGES.firstOrNull { it.key == page }
     val back: () -> Unit = if (currentPage == null) onBack else openMenu
 
-    Scaffold { padding ->
+    Scaffold(containerColor = Color.Transparent) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -1681,7 +1692,7 @@ private fun SettingsMenu(onOpen: (String) -> Unit) {
                     .fillMaxWidth()
                     .shadow(3.dp, cardShape, clip = false)
                     .background(
-                        if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xDFFFFFFF), Color(0xBFEAF1FA)))
+                        if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xB8FFFFFF), Color(0x9EFFFFFF)))
                         else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                         cardShape,
                     )
@@ -1915,7 +1926,7 @@ private fun PremiumScreen(
         .filter { !it.name.startsWith("Фикс") && it.name != "Премия Общая" }
         .sortedByDescending { it.amount }
 
-    Scaffold { padding ->
+    Scaffold(containerColor = Color.Transparent) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -2256,7 +2267,7 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
             .shadow(10.dp, shape, clip = false, ambientColor = Color(0x33FF7900), spotColor = Color(0x55FF7900))
             .clip(shape)
             .background(
-                if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xDFFFFFFF), Color(0xBFEFF4FB), Color(0xC9FFFFFF)))
+                if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xB8FFFFFF), Color(0x99EFF4FB), Color(0xA8FFFFFF)))
                 else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current))
             )
             .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Brush.verticalGradient(listOf(Color.White, Color(0x80AFC0D5))), shape) else Modifier)
@@ -2587,7 +2598,7 @@ private fun ColumnScope.EmployeeDetails(
                     )
                     .clip(shape)
                     .background(
-                        if (LocalGlassTheme.current) Brush.linearGradient(listOf(Color(0xD1FFFFFF), Color(0xADFFFFFF)))
+                        if (LocalGlassTheme.current) Brush.linearGradient(listOf(Color(0xB0FFFFFF), Color(0x80FFFFFF)))
                         else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                         shape,
                     )
@@ -2688,7 +2699,7 @@ private fun DayScreen(
     premiums: Map<String, Double>?,
     onBack: () -> Unit,
 ) {
-    Scaffold { padding ->
+    Scaffold(containerColor = Color.Transparent) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -3354,7 +3365,7 @@ private fun AssetBlockCard(
             .clip(shape)
             .background(
                 if (LocalGlassTheme.current) Brush.linearGradient(
-                    listOf(Color(0xD1FFFFFF), Color(0xADFFFFFF)),
+                    listOf(Color(0xB0FFFFFF), Color(0x80FFFFFF)),
                 ) else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                 shape,
             )
@@ -3447,22 +3458,22 @@ private fun DesignCard(
 ) {
     val glass = LocalGlassTheme.current
     val cardAlpha = LocalCardAlpha.current.coerceIn(0.2f, 1f)
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(28.dp)
     val glassBrush = Brush.verticalGradient(
         colors = listOf(
-            Color.White.copy(alpha = 0.84f * cardAlpha),
-            Color.White.copy(alpha = 0.68f * cardAlpha),
+            Color.White.copy(alpha = 0.66f * cardAlpha),
+            Color.White.copy(alpha = 0.44f * cardAlpha),
         ),
     )
     Column(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = if (glass) 10.dp else 3.dp,
+                elevation = if (glass) 16.dp else 3.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = if (glass) Color(0x103C465A) else Color.Unspecified,
-                spotColor = if (glass) Color(0x143C465A) else Color.Unspecified,
+                ambientColor = if (glass) Color(0x123C465A) else Color.Unspecified,
+                spotColor = if (glass) Color(0x1A3C465A) else Color.Unspecified,
             )
             .clip(shape)
             .background(
@@ -3475,13 +3486,21 @@ private fun DesignCard(
             )
             .then(
                 if (glass) Modifier
-                    .border(0.7.dp, Color.White.copy(alpha = 0.72f), shape)
+                    .border(
+                        1.dp,
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.92f * cardAlpha), Color.White.copy(alpha = 0.28f * cardAlpha)),
+                        ),
+                        shape,
+                    )
                     .drawBehind {
                         drawLine(
-                            color = Color.White.copy(alpha = 0.78f),
-                            start = Offset(20.dp.toPx(), 0.7.dp.toPx()),
-                            end = Offset(size.width - 20.dp.toPx(), 0.7.dp.toPx()),
-                            strokeWidth = 0.7.dp.toPx(),
+                            brush = Brush.horizontalGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.95f), Color.Transparent),
+                            ),
+                            start = Offset(24.dp.toPx(), 1.dp.toPx()),
+                            end = Offset(size.width - 24.dp.toPx(), 1.dp.toPx()),
+                            strokeWidth = 1.dp.toPx(),
                         )
                     }
                 else Modifier
@@ -3494,17 +3513,26 @@ private fun DesignCard(
 
 @Composable
 private fun ProgressBar(fraction: Float) {
+    val glass = LocalGlassTheme.current
+    val accent = MaterialTheme.colorScheme.primary
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(8.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)),
+            .background(
+                if (glass) SolidColor(Color(0x1F787880)) else SolidColor(MaterialTheme.colorScheme.surfaceVariant),
+                RoundedCornerShape(4.dp),
+            ),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(fraction)
                 .height(8.dp)
-                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)),
+                .background(
+                    if (glass) Brush.horizontalGradient(listOf(accent, lerp(accent, Color.White, 0.3f)))
+                    else SolidColor(accent),
+                    RoundedCornerShape(4.dp),
+                ),
         )
     }
 }
