@@ -176,7 +176,7 @@ fun AppUpdateScreen() {
                             onClick = {
                                 if (downloading) return@Button
                                 downloading = true
-                                error = false
+                                hasError = false
                                 message = "Загружаем APK…"
                                 scope.launch {
                                     try {
@@ -210,7 +210,7 @@ fun AppUpdateScreen() {
                                         message = "APK загружен. Можно переходить к установке."
                                         installDownloaded(uri)
                                     } catch (e: Exception) {
-                                        error = true
+                                        hasError = true
                                         message = e.message ?: "Ошибка загрузки."
                                     } finally {
                                         downloading = false
