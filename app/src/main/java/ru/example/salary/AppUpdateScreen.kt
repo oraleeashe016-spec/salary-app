@@ -184,6 +184,8 @@ fun AppUpdateScreen() {
                                             .setTitle("DNS Зарплата ${item.version}")
                                             .setDescription("Загрузка обновления приложения")
                                             .setMimeType("application/vnd.android.package-archive")
+                                            .setAllowedOverMetered(true)
+                                            .setAllowedOverRoaming(true)
                                             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                                             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "dns-salary-update.apk")
                                         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
@@ -191,21 +193,50 @@ fun AppUpdateScreen() {
                                         downloadedId = id
                                         var finished = false
                                         var attempts = 0
-                                        while (!finished && attempts < 600) {
+                                        while (!finished && attempts < 360) {
                                             delay(500)
                                             attempts++
-                                            val query = DownloadManager.Query().setFilterById(id)
-                                            val cursor = manager.query(query)
+                                            val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+                                                ?: error("Android Download Manager не вернул состояние загрузки.")
                                             cursor.use {
-                                                if (it.moveToFirst()) {
-                                                    when (it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))) {
-                                                        DownloadManager.STATUS_SUCCESSFUL -> finished = true
-                                                        DownloadManager.STATUS_FAILED -> throw IllegalStateException("Не удалось загрузить APK.")
+                                                if (!it.moveToFirst()) {
+                                                    error("Загрузка APK потеряна в очереди Android Download Manager.")
+                                                }
+                                                val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                                                val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                                                when (status) {
+                                                    DownloadManager.STATUS_SUCCESSFUL -> finished = true
+                                                    DownloadManager.STATUS_FAILED -> {
+                                                        val detail = when (reason) {
+                                                            DownloadManager.ERROR_CANNOT_RESUME -> "Android не может продолжить загрузку. Попробуйте ещё раз."
+                                                            DownloadManager.ERROR_DEVICE_NOT_FOUND -> "Не найдено место для сохранения APK."
+                                                            DownloadManager.ERROR_FILE_ALREADY_EXISTS -> "Файл обновления уже существует. Повторите загрузку."
+                                                            DownloadManager.ERROR_FILE_ERROR -> "Ошибка записи APK в память телефона."
+                                                            DownloadManager.ERROR_HTTP_DATA_ERROR -> "Ошибка передачи данных от GitHub."
+                                                            DownloadManager.ERROR_INSUFFICIENT_SPACE -> "Недостаточно свободной памяти для APK."
+                                                            DownloadManager.ERROR_TOO_MANY_REDIRECTS -> "GitHub перенаправил загрузку слишком много раз."
+                                                            DownloadManager.ERROR_UNHANDLED_HTTP_CODE -> "GitHub вернул неподдерживаемый HTTP-код: $reason."
+                                                            DownloadManager.ERROR_UNKNOWN -> "Неизвестная ошибка Android Download Manager."
+                                                            else -> "Код ошибки Android Download Manager: $reason."
+                                                        }
+                                                        error(detail)
                                                     }
+                                                    DownloadManager.STATUS_PAUSED -> {
+                                                        val detail = when (reason) {
+                                                            DownloadManager.PAUSED_QUEUED_FOR_WIFI -> "Загрузка приостановлена: Android ожидает Wi-Fi."
+                                                            DownloadManager.PAUSED_WAITING_FOR_NETWORK -> "Загрузка приостановлена: нет доступного интернета."
+                                                            DownloadManager.PAUSED_WAITING_TO_RETRY -> "GitHub временно не отвечает. Android повторяет попытку."
+                                                            DownloadManager.PAUSED_UNKNOWN -> "Android приостановил загрузку по неизвестной причине."
+                                                            else -> "Загрузка приостановлена. Код причины: $reason."
+                                                        }
+                                                        error(detail)
+                                                    }
+                                                    DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING -> Unit
+                                                    else -> error("Неизвестное состояние загрузки APK: $status.")
                                                 }
                                             }
                                         }
-                                        if (!finished) throw IllegalStateException("Загрузка заняла слишком много времени.")
+                                        if (!finished) error("Загрузка APK превысила лимит времени (3 минуты). Проверьте интернет и повторите попытку.")
                                         val uri = manager.getUriForDownloadedFile(id) ?: error("Не удалось открыть загруженный APK.")
                                         message = "APK загружен. Можно переходить к установке."
                                         installDownloaded(uri)
