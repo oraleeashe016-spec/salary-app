@@ -95,7 +95,7 @@ fun AppUpdateScreen() {
     var release by remember { mutableStateOf<AppRelease?>(null) }
     var downloadedId by remember { mutableStateOf<Long?>(null) }
     var message by remember { mutableStateOf("Нажмите кнопку, чтобы проверить наличие новой версии.") }
-    var error by remember { mutableStateOf(false) }
+    var hasError by remember { mutableStateOf(false) }
 
     val currentVersion = BuildConfig.VERSION_NAME
     val hasUpdate = release?.let { compareVersions(it.version, currentVersion) > 0 } == true
@@ -103,19 +103,19 @@ fun AppUpdateScreen() {
     fun checkUpdates() {
         if (checking || downloading) return
         checking = true
-        error = false
+        hasError = false
         message = "Проверяем GitHub Releases…"
         scope.launch {
             try {
                 release = loadLatestRelease()
                 message = when {
                     release == null -> "Опубликованных релизов пока нет. Новые версии появятся здесь после публикации."
-                    hasUpdate -> "Доступна новая версия."
+                    compareVersions(release!!.version, currentVersion) > 0 -> "Доступна новая версия."
                     compareVersions(release!!.version, currentVersion) == 0 -> "Установлена последняя версия."
                     else -> "В GitHub опубликована версия ${release!!.version}, но она старее установленной."
                 }
             } catch (e: Exception) {
-                error = true
+                hasError = true
                 message = "Не удалось проверить обновления: ${e.message ?: "ошибка сети"}"
             } finally {
                 checking = false
@@ -149,7 +149,7 @@ fun AppUpdateScreen() {
         Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Проверка обновлений", style = MaterialTheme.typography.titleMedium)
-                Text(message, style = MaterialTheme.typography.bodyMedium, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(message, style = MaterialTheme.typography.bodyMedium, color = if (hasError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 if (checking || downloading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { checkUpdates() }, enabled = !checking && !downloading, modifier = Modifier.weight(1f)) {
@@ -190,21 +190,22 @@ fun AppUpdateScreen() {
                                         val id = manager.enqueue(request)
                                         downloadedId = id
                                         var finished = false
-                                        repeat(600) {
+                                        var attempts = 0
+                                        while (!finished && attempts < 600) {
                                             delay(500)
+                                            attempts++
                                             val query = DownloadManager.Query().setFilterById(id)
                                             val cursor = manager.query(query)
                                             cursor.use {
                                                 if (it.moveToFirst()) {
                                                     when (it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))) {
                                                         DownloadManager.STATUS_SUCCESSFUL -> finished = true
-                                                        DownloadManager.STATUS_FAILED -> error("Не удалось загрузить APK.")
+                                                        DownloadManager.STATUS_FAILED -> throw IllegalStateException("Не удалось загрузить APK.")
                                                     }
                                                 }
                                             }
-                                            if (finished) return@repeat
                                         }
-                                        if (!finished) error("Загрузка заняла слишком много времени.")
+                                        if (!finished) throw IllegalStateException("Загрузка заняла слишком много времени.")
                                         val uri = manager.getUriForDownloadedFile(id) ?: error("Не удалось открыть загруженный APK.")
                                         message = "APK загружен. Можно переходить к установке."
                                         installDownloaded(uri)
