@@ -645,7 +645,7 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
                 spotColor = if (glass) Color(0x225D7FA8) else Color.Unspecified)
             .background(
                 if (glass) Brush.verticalGradient(
-                    listOf(Color(0xE8FFFFFF), Color(0xBFEAF1FA), Color(0xD9FFFFFF)),
+                    listOf(Color(0xD9FFFFFF), Color(0xBFEAF1FA), Color(0xC9FFFFFF)),
                 ) else SolidColor(MaterialTheme.colorScheme.surface),
                 shape,
             )
@@ -852,7 +852,7 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
         .clip(shape)
         .background(
             if (glass) Brush.linearGradient(
-                colors = listOf(Color(0xF7FFFFFF), Color(0xDDF8FAFE), Color(0xBFE7EFF8)),
+                colors = listOf(Color(0xE8FFFFFF), Color(0xD2F8FAFE), Color(0xB9E7EFF8)),
                 start = Offset.Zero,
                 end = Offset(700f, 420f),
             ) else Brush.horizontalGradient(listOf(base, end)),
@@ -866,7 +866,7 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
             ) else Modifier
         )
         .background(
-            if (glass) Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x12FFFFFF), Color.Transparent))
+            if (glass) Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x10FFFFFF), Color.Transparent))
             else headerSheen(),
             shape,
         )
@@ -3449,7 +3449,21 @@ private fun DesignCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glass = LocalGlassTheme.current
+    val cardAlpha = LocalCardAlpha.current.coerceIn(0.2f, 1f)
     val shape = RoundedCornerShape(26.dp)
+    val glassBase = MaterialTheme.colorScheme.surface
+    val glassTop = glassBase.copy(alpha = (glassBase.alpha * 0.98f * cardAlpha).coerceIn(0f, 1f))
+    val glassMiddle = lerp(glassBase, Color(0xFFEAF1F9), 0.12f)
+        .copy(alpha = (glassBase.alpha * 0.82f * cardAlpha).coerceIn(0f, 1f))
+    val glassBottom = lerp(glassBase, Color(0xFFE5EDF7), 0.20f)
+        .copy(alpha = (glassBase.alpha * 0.74f * cardAlpha).coerceIn(0f, 1f))
+    val glassWarmEdge = lerp(glassBase, Color(0xFFF8E9ED), 0.10f)
+        .copy(alpha = (glassBase.alpha * 0.70f * cardAlpha).coerceIn(0f, 1f))
+    val cardBrush = Brush.linearGradient(
+        colors = listOf(glassTop, glassMiddle, glassBottom, glassWarmEdge),
+        start = Offset.Zero,
+        end = Offset(850f, 680f),
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -3462,16 +3476,10 @@ private fun DesignCard(
             )
             .clip(shape)
             .background(
-                if (glass && tint == null) Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xF5FFFFFF),
-                        Color(0xDDF7FAFE),
-                        Color(0xC9EDF3FA),
-                        Color(0xDDFCF4F6),
-                    ),
-                    start = Offset.Zero,
-                    end = Offset(850f, 680f),
-                ) else SolidColor(tint ?: MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
+                if (glass) {
+                    if (tint == null) cardBrush
+                    else SolidColor(tint.copy(alpha = (tint.alpha * cardAlpha).coerceIn(0f, 1f)))
+                } else SolidColor(tint ?: MaterialTheme.colorScheme.surface.copy(alpha = cardAlpha)),
                 shape,
             )
             .then(
@@ -3480,7 +3488,7 @@ private fun DesignCard(
                     val radius = 25.dp.toPx()
                     drawRoundRect(
                         brush = Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.98f), Color.White.copy(alpha = 0.42f), Color(0x5593A9C4))
+                            listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.34f), Color(0x5593A9C4))
                         ),
                         topLeft = Offset(inset, inset),
                         size = Size(size.width - inset * 2f, size.height - inset * 2f),
@@ -3489,15 +3497,23 @@ private fun DesignCard(
                     )
                     drawLine(
                         brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color.White, Color(0x66FFFFFF), Color.Transparent)
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.92f), Color(0x66FFFFFF), Color.Transparent)
                         ),
                         start = Offset(24.dp.toPx(), 1.5.dp.toPx()),
                         end = Offset(size.width - 24.dp.toPx(), 1.5.dp.toPx()),
                         strokeWidth = 1.dp.toPx(),
                     )
+                    drawLine(
+                        brush = Brush.horizontalGradient(
+                            listOf(Color.Transparent, Color(0x2693A9C4), Color.Transparent)
+                        ),
+                        start = Offset(30.dp.toPx(), size.height - 1.5.dp.toPx()),
+                        end = Offset(size.width - 30.dp.toPx(), size.height - 1.5.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(Color(0x18FFFFFF), Color.Transparent),
+                            listOf(Color(0x20FFFFFF), Color.Transparent),
                             center = Offset(size.width * 0.92f, size.height * 0.08f),
                             radius = size.width * 0.48f,
                         ),
