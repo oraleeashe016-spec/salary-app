@@ -1467,7 +1467,6 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         text = { Text("Укажите начало и окончание каждой смены. Продолжительность рассчитывается автоматически и используется в разделе «График» и статистике выплат. Изменения применяются после нажатия «Сохранить время смен».") },
                         confirmButton = { TextButton(onClick = { showShiftHelp = false }) { Text("Понятно") } })
                 }
-                "app_update" -> AppUpdateScreen()
                 "about" -> SettingsGroup(
                     title = "О приложении",
                     hint = "DNS Зарплата",
@@ -1478,6 +1477,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    AppUpdateScreen()
                 }
                 else -> SettingsMenu(onOpen = { page = it })
             }
@@ -1540,7 +1540,6 @@ private val SETTINGS_PAGES = listOf(
     SettingsPageItem("sync", "Обновление и синхронизация", "Загрузка данных таблицы", R.drawable.ic_set_sync),
     SettingsPageItem("notifications", "Уведомления", "Сообщать о новых данных", R.drawable.ic_set_bell),
     SettingsPageItem("tools", "Дополнительные инструменты", "Настройка часов смен", R.drawable.ic_set_grid),
-    SettingsPageItem("app_update", "Обновление приложения", "Проверка новых версий и установка APK", R.drawable.ic_set_sync),
     SettingsPageItem("about", "О приложении", "Версия и сведения", R.drawable.ic_set_about),
 )
 
