@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -93,7 +94,7 @@ fun AppUpdateScreen() {
     var checking by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
     var release by remember { mutableStateOf<AppRelease?>(null) }
-    var downloadedId by remember { mutableStateOf<Long?>(null) }
+    var downloadedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var message by remember { mutableStateOf("Нажмите кнопку, чтобы проверить наличие новой версии.") }
     var hasError by remember { mutableStateOf(false) }
 
@@ -222,14 +223,14 @@ fun AppUpdateScreen() {
                                                         error(detail)
                                                     }
                                                     DownloadManager.STATUS_PAUSED -> {
-                                                        val detail = when (reason) {
-                                                            DownloadManager.PAUSED_QUEUED_FOR_WIFI -> "Загрузка приостановлена: Android ожидает Wi-Fi."
-                                                            DownloadManager.PAUSED_WAITING_FOR_NETWORK -> "Загрузка приостановлена: нет доступного интернета."
-                                                            DownloadManager.PAUSED_WAITING_TO_RETRY -> "GitHub временно не отвечает. Android повторяет попытку."
-                                                            DownloadManager.PAUSED_UNKNOWN -> "Android приостановил загрузку по неизвестной причине."
-                                                            else -> "Загрузка приостановлена. Код причины: $reason."
+                                                        // Пауза ожидания сети — штатное состояние: DownloadManager
+                                                        // продолжит загрузку сам, поэтому не показываем ложную ошибку.
+                                                        message = when (reason) {
+                                                            DownloadManager.PAUSED_QUEUED_FOR_WIFI -> "Ожидаем доступную сеть…"
+                                                            DownloadManager.PAUSED_WAITING_FOR_NETWORK -> "Нет сети. Загрузка продолжится автоматически…"
+                                                            DownloadManager.PAUSED_WAITING_TO_RETRY -> "Повторяем загрузку…"
+                                                            else -> "Загрузка приостановлена Android. Ожидаем продолжения…"
                                                         }
-                                                        error(detail)
                                                     }
                                                     DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING -> Unit
                                                     else -> error("Неизвестное состояние загрузки APK: $status.")
