@@ -17,6 +17,15 @@ class AppSettings(context: Context) {
         ) {
             prefs.edit().putString(K_SHIFT1_START, "10:00").apply()
         }
+        // После выхода Midnight Glass один раз включаем выбранный пользователем стиль,
+        // сбрасывая прежний ручной акцент на системный голубой темы. Дальше настройка не трогается.
+        if (!prefs.getBoolean(K_MIDNIGHT_V1_APPLIED, false)) {
+            prefs.edit()
+                .putInt(K_THEME, 3)
+                .putInt(K_ACCENT, 0)
+                .putBoolean(K_MIDNIGHT_V1_APPLIED, true)
+                .apply()
+        }
     }
 
     var sheetLink: String
@@ -78,7 +87,7 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(K_OFFLINE, true)
         set(value) = prefs.edit().putBoolean(K_OFFLINE, value).apply()
 
-    /** Тема: 0 — Glass, 1 — светлая, 2 — тёмная. */
+    /** Тема: 0 — Glass, 1 — светлая, 2 — тёмная, 3 — Midnight (тёмное стекло). */
     var themeMode: Int
         get() = prefs.getInt(K_THEME, 0)
         set(value) = prefs.edit().putInt(K_THEME, value).apply()
@@ -136,6 +145,7 @@ class AppSettings(context: Context) {
         const val K_LAST = "last_values"
         const val K_OFFLINE = "offline_mode"
         const val K_THEME = "theme_mode"
+        const val K_MIDNIGHT_V1_APPLIED = "midnight_theme_v1_applied"
         const val K_ACCENT = "accent_color"
         const val K_CARD = "card_color"
         const val K_TEXT = "text_color"
