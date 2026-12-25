@@ -191,17 +191,20 @@ private val DesignLight = lightColorScheme(
 /** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
 /** Полупрозрачная светлая палитра Glass в духе iOS. */
 private val DesignGlass = DesignLight.copy(
-    background = Color(0xFFF1F4F9),
-    surface = Color(0xEFFFFFFF),
-    surfaceVariant = Color(0xDDF7F9FC),
-    surfaceBright = Color(0xF7FFFFFF),
-    surfaceContainerLowest = Color(0xEFFFFFFF),
-    surfaceContainerLow = Color(0xEAFBFCFE),
-    surfaceContainer = Color(0xE6F7F9FC),
-    surfaceContainerHigh = Color(0xE0F2F5FA),
-    surfaceContainerHighest = Color(0xDCEEF2F8),
-    outline = Color(0x66FFFFFF),
-    outlineVariant = Color(0x80D7DFEA),
+    background = Color(0xFFF0F4FA),
+    surface = Color(0xCFFFFFFF),
+    surfaceVariant = Color(0xBFEAF0F8),
+    surfaceBright = Color(0xEFFFFFFF),
+    surfaceDim = Color(0xFFE7EDF6),
+    surfaceContainerLowest = Color(0xDFFFFFFF),
+    surfaceContainerLow = Color(0xCFFBFCFF),
+    surfaceContainer = Color(0xBFEFF4FA),
+    surfaceContainerHigh = Color(0xB8E8EEF7),
+    surfaceContainerHighest = Color(0xC7E2EAF5),
+    outline = Color(0xB3FFFFFF),
+    outlineVariant = Color(0x80B9C8DA),
+    secondary = Color(0xFF68778B),
+    onSurfaceVariant = Color(0xFF5C6878),
 )
 
 /** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
@@ -325,6 +328,42 @@ private val SalaryTypography: Typography = Typography().let { t ->
     )
 }
 
+/** Мягкие расфокусированные цветовые поля под стеклянными поверхностями. */
+@Composable
+private fun GlassBackdrop() {
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x66FFFFFF), Color(0x22C9DDF7), Color.Transparent),
+                center = Offset(w * 0.12f, h * 0.12f),
+                radius = w * 0.72f,
+            ),
+            radius = w * 0.72f,
+            center = Offset(w * 0.12f, h * 0.12f),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x55D5E5F8), Color(0x18AFC8E8), Color.Transparent),
+                center = Offset(w * 0.92f, h * 0.43f),
+                radius = w * 0.62f,
+            ),
+            radius = w * 0.62f,
+            center = Offset(w * 0.92f, h * 0.43f),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x44FFFFFF), Color(0x1AD5DFF0), Color.Transparent),
+                center = Offset(w * 0.28f, h * 0.92f),
+                radius = w * 0.68f,
+            ),
+            radius = w * 0.68f,
+            center = Offset(w * 0.28f, h * 0.92f),
+        )
+    }
+}
+
 @Composable
 private fun SalaryRoot(vm: MainViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -358,10 +397,11 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
                         .fillMaxSize()
                         .background(
                             if (glass) Brush.linearGradient(
-                                listOf(Color(0xFFF9FBFF), Color(0xFFEFF3F9), Color(0xFFF7F8FC)),
+                                listOf(Color(0xFFF7FAFF), Color(0xFFEAF0F8), Color(0xFFF5F7FC)),
                             ) else SolidColor(scheme.background),
                         ),
                 ) {
+                    if (glass) GlassBackdrop()
                     SalaryScreen(vm = vm)
                 }
             }
@@ -574,21 +614,24 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
         "Настройки" to Icons.Filled.Settings,
     )
     val shape = RoundedCornerShape(28.dp)
+    val glass = LocalGlassTheme.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .shadow(if (LocalGlassTheme.current) 14.dp else 6.dp, shape, clip = false)
+            .shadow(if (glass) 18.dp else 6.dp, shape, clip = false,
+                ambientColor = if (glass) Color(0x335D7FA8) else Color.Unspecified,
+                spotColor = if (glass) Color(0x225D7FA8) else Color.Unspecified)
             .background(
-                if (LocalGlassTheme.current) Brush.verticalGradient(
-                    listOf(Color(0xF7FFFFFF), Color(0xDDF8FAFE)),
+                if (glass) Brush.verticalGradient(
+                    listOf(Color(0xE8FFFFFF), Color(0xBFEAF1FA), Color(0xD9FFFFFF)),
                 ) else SolidColor(MaterialTheme.colorScheme.surface),
                 shape,
             )
             .then(
-                if (LocalGlassTheme.current) Modifier.border(
+                if (glass) Modifier.border(
                     1.dp,
-                    Brush.verticalGradient(listOf(Color.White, Color(0x99D7E0EC))),
+                    Brush.verticalGradient(listOf(Color.White, Color(0xA6FFFFFF), Color(0x70B9C8DA))),
                     shape,
                 ) else Modifier
             )
@@ -750,6 +793,7 @@ private fun headerSheen(): androidx.compose.ui.graphics.Brush =
 /** Общая геометрия шапок: высота 88dp, скругление 24dp, тень, градиент и блик. */
 @Composable
 private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
+    val glass = LocalGlassTheme.current
     val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
     val end = MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(24.dp)
@@ -757,9 +801,26 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
         .fillMaxWidth()
         .padding(top = 4.dp)
         .height(height)
-        .shadow(elevation = 14.dp, shape = shape, ambientColor = Color(0x66FF7900), spotColor = Color(0x80FF7900))
-        .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)), shape)
-        .background(headerSheen(), shape)
+        .shadow(
+            elevation = if (glass) 18.dp else 14.dp,
+            shape = shape,
+            ambientColor = if (glass) Color(0x335E7FA8) else Color(0x66FF7900),
+            spotColor = if (glass) Color(0x225E7FA8) else Color(0x80FF7900),
+        )
+        .background(
+            if (glass) Brush.verticalGradient(
+                listOf(Color(0xEFFFFFFF), Color(0xC8F6F9FE), Color(0xAEE5EDF7)),
+            ) else Brush.horizontalGradient(listOf(base, end)),
+            shape,
+        )
+        .then(
+            if (glass) Modifier.border(
+                1.dp,
+                Brush.verticalGradient(listOf(Color.White, Color(0xBFFFFFFF), Color(0x75AFC0D5))),
+                shape,
+            ) else Modifier
+        )
+        .background(if (glass) Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color.Transparent)) else headerSheen(), shape)
 }
 
 /** Лёгкая тень текста шапок, чтобы надписи выглядели объёмнее. */
@@ -1222,7 +1283,11 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
             modifier = Modifier
                 .size(44.dp)
                 .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
-                .background(Color.White, CircleShape)
+                .background(
+                    if (LocalGlassTheme.current) Color(0xDFFFFFFF) else Color.White,
+                    CircleShape,
+                )
+                .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Color.White, CircleShape) else Modifier)
                 .clickable(onClick = onBack),
             contentAlignment = Alignment.Center,
         ) {
@@ -1240,7 +1305,7 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                     fontSize = if (title.length > 22) 19.sp else MaterialTheme.typography.titleLarge.fontSize,
                     shadow = HeaderTextShadow,
                 ),
-                color = Color.White,
+                color = if (LocalGlassTheme.current) Color(0xFF344154) else Color.White,
                 maxLines = 1,
                 softWrap = false,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
@@ -1253,7 +1318,7 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                         lineHeight = 14.sp,
                         shadow = HeaderTextShadow,
                     ),
-                    color = Color.White.copy(alpha = 0.92f),
+                    color = if (LocalGlassTheme.current) Color(0xFF65758A) else Color.White.copy(alpha = 0.92f),
                     maxLines = 3,
                 )
             }
@@ -3200,16 +3265,29 @@ private fun DesignCard(
             .shadow(if (LocalGlassTheme.current) 10.dp else 3.dp, shape, clip = false)
             .background(
                 if (LocalGlassTheme.current && tint == null) Brush.verticalGradient(
-                    listOf(Color(0xF2FFFFFF), Color(0xDDF8FAFE)),
+                    listOf(Color(0xDFFFFFFF), Color(0xBFEFF4FB), Color(0xC9FFFFFF)),
                 ) else SolidColor(tint ?: MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                 shape,
             )
             .then(
                 if (LocalGlassTheme.current) Modifier.border(
                     1.dp,
-                    Brush.verticalGradient(listOf(Color.White, Color(0x99D6DFEA))),
+                    Brush.verticalGradient(listOf(Color.White, Color(0xBFFFFFFF), Color(0x78AFC0D5))),
                     shape,
                 ) else Modifier
+            )
+            .then(
+                if (LocalGlassTheme.current) Modifier.drawBehind {
+                    val inset = 22.dp.toPx()
+                    drawLine(
+                        brush = Brush.horizontalGradient(
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.2f), Color.Transparent)
+                        ),
+                        start = Offset(inset, 1.dp.toPx()),
+                        end = Offset(size.width - inset, 1.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                } else Modifier
             )
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing),
