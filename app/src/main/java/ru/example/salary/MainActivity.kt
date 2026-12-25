@@ -2426,6 +2426,7 @@ private fun ColumnScope.EmployeeDetails(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
+            val glass = LocalGlassTheme.current
             DesignCard(padding = 0.dp, verticalSpacing = 0.dp) {
                 Column(
                     modifier = Modifier
@@ -2550,7 +2551,7 @@ private fun ColumnScope.EmployeeDetails(
                         shape,
                     ) else Modifier)
                     .drawBehind {
-                        if (LocalGlassTheme.current) {
+                        if (glass) {
                             drawLine(
                                 Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color.Transparent)),
                                 Offset(20.dp.toPx(), 1.dp.toPx()),
@@ -3292,6 +3293,7 @@ private fun AssetBlockCard(
     title: String,
     value: String,
 ) {
+    val glass = LocalGlassTheme.current
     val shape = RoundedCornerShape(24.dp)
     Box(
         modifier = modifier
@@ -3316,7 +3318,7 @@ private fun AssetBlockCard(
                 shape,
             ) else Modifier)
             .drawBehind {
-                if (LocalGlassTheme.current) {
+                if (glass) {
                     drawLine(
                         Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color(0x55FFFFFF), Color.Transparent)),
                         Offset(20.dp.toPx(), 1.dp.toPx()),
