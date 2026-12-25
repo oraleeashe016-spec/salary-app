@@ -398,8 +398,8 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
     )
     val scheme = if (glass) DesignGlass.copy(
         primary = lightScheme.primary,
-        primaryContainer = Color(0xFF65320D),
-        onPrimaryContainer = Color(0xFFFFE6D1),
+        primaryContainer = Color(0xFFFFE9D7),
+        onPrimaryContainer = Color(0xFFB85A08),
         outline = lightScheme.outline,
         surface = if (state.cardColor != 0) Color(state.cardColor).copy(alpha = 0.88f) else DesignGlass.surface,
         onSurface = DesignGlass.onSurface,
