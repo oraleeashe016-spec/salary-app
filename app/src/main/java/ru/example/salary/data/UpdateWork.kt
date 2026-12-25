@@ -41,13 +41,16 @@ object DataUpdater {
         val changed = if (previous.isEmpty()) {
             emptyList()
         } else {
-            employees.filter { e -> previous[e.name]?.let { it != e.currentPay } ?: false }
+            employees.filter { e ->
+                val previousValue = previous[e.id] ?: previous[e.name]
+                previousValue?.let { it != e.currentPay } ?: false
+            }
         }
 
         SnapshotStore(context).save(LocalDate.now().minusDays(1), employees)
         EmployeeCache.save(context, employees)
         SalaryWidget.updateAll(context)
-        settings.lastValues = employees.associate { it.name to it.currentPay }
+        settings.lastValues = employees.associate { it.id to it.currentPay }
         return FetchResult(employees, changed)
     }
 }
@@ -116,7 +119,7 @@ object Notifier {
             NotificationChannel(CHANNEL_ID, "Обновления данных", NotificationManager.IMPORTANCE_DEFAULT)
         )
 
-        val mine = changed.firstOrNull { it.name == selectedName }
+        val mine = changed.firstOrNull { it.id == selectedName || it.name == selectedName }
         val text = if (mine != null) {
             "Ваш заработок с начала месяца: ${mine.currentPay.rub()}"
         } else {
