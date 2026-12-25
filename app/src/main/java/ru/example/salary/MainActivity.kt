@@ -191,20 +191,20 @@ private val DesignLight = lightColorScheme(
 /** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
 /** Полупрозрачная светлая палитра Glass в духе iOS. */
 private val DesignGlass = DesignLight.copy(
-    background = Color(0xFFF0F4FA),
+    background = Color(0xFFF1F5FB),
     surface = Color(0xCFFFFFFF),
     surfaceVariant = Color(0xBFEAF0F8),
-    surfaceBright = Color(0xEFFFFFFF),
-    surfaceDim = Color(0xFFE7EDF6),
-    surfaceContainerLowest = Color(0xDFFFFFFF),
-    surfaceContainerLow = Color(0xCFFBFCFF),
-    surfaceContainer = Color(0xBFEFF4FA),
-    surfaceContainerHigh = Color(0xB8E8EEF7),
-    surfaceContainerHighest = Color(0xC7E2EAF5),
-    outline = Color(0xB3FFFFFF),
-    outlineVariant = Color(0x80B9C8DA),
+    surfaceBright = Color(0xF5FFFFFF),
+    surfaceDim = Color(0xFFE5ECF5),
+    surfaceContainerLowest = Color(0xE8FFFFFF),
+    surfaceContainerLow = Color(0xDDFBFCFF),
+    surfaceContainer = Color(0xC9F0F5FB),
+    surfaceContainerHigh = Color(0xC2E8EFF8),
+    surfaceContainerHighest = Color(0xD1E4ECF6),
+    outline = Color(0xCCFFFFFF),
+    outlineVariant = Color(0x8097ABC4),
     secondary = Color(0xFF68778B),
-    onSurfaceVariant = Color(0xFF5C6878),
+    onSurfaceVariant = Color(0xFF596A80),
 )
 
 /** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
@@ -354,12 +354,31 @@ private fun GlassBackdrop() {
         )
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x44FFFFFF), Color(0x1AD5DFF0), Color.Transparent),
+                colors = listOf(Color(0x55FFFFFF), Color(0x20D5DFF0), Color.Transparent),
                 center = Offset(w * 0.28f, h * 0.92f),
                 radius = w * 0.68f,
             ),
             radius = w * 0.68f,
             center = Offset(w * 0.28f, h * 0.92f),
+        )
+        // Тёплый коралловый отсвет балансирует холодную голубую подложку.
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x30F6A7B2), Color(0x14F6A7B2), Color.Transparent),
+                center = Offset(w * 0.92f, h * 0.88f),
+                radius = w * 0.48f,
+            ),
+            radius = w * 0.48f,
+            center = Offset(w * 0.92f, h * 0.88f),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x26FFFFFF), Color.Transparent),
+                center = Offset(w * 0.52f, h * 0.42f),
+                radius = w * 0.9f,
+            ),
+            radius = w * 0.9f,
+            center = Offset(w * 0.52f, h * 0.42f),
         )
     }
 }
@@ -397,7 +416,9 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
                         .fillMaxSize()
                         .background(
                             if (glass) Brush.linearGradient(
-                                listOf(Color(0xFFF7FAFF), Color(0xFFEAF0F8), Color(0xFFF5F7FC)),
+                                colors = listOf(Color(0xFFF8FAFF), Color(0xFFEAF0F8), Color(0xFFF4F2F8), Color(0xFFF7F9FD)),
+                                start = Offset.Zero,
+                                end = Offset(900f, 1700f),
                             ) else SolidColor(scheme.background),
                         ),
                 ) {
@@ -647,8 +668,29 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
                     .weight(1f)
                     .height(60.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    .then(
+                        if (glass && active) Modifier
+                            .shadow(7.dp, RoundedCornerShape(22.dp), clip = false,
+                                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.17f),
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.09f),
+                                    )
+                                ),
+                                RoundedCornerShape(22.dp),
+                            )
+                            .border(
+                                1.dp,
+                                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))),
+                                RoundedCornerShape(22.dp),
+                            )
+                        else Modifier.background(
+                            if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            RoundedCornerShape(22.dp),
+                        )
                     )
                     .clickable { onPick(index) },
                 verticalArrangement = Arrangement.Center,
@@ -802,14 +844,17 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
         .padding(top = 4.dp)
         .height(height)
         .shadow(
-            elevation = if (glass) 18.dp else 14.dp,
+            elevation = if (glass) 20.dp else 14.dp,
             shape = shape,
             ambientColor = if (glass) Color(0x335E7FA8) else Color(0x66FF7900),
             spotColor = if (glass) Color(0x225E7FA8) else Color(0x80FF7900),
         )
+        .clip(shape)
         .background(
-            if (glass) Brush.verticalGradient(
-                listOf(Color(0xEFFFFFFF), Color(0xC8F6F9FE), Color(0xAEE5EDF7)),
+            if (glass) Brush.linearGradient(
+                colors = listOf(Color(0xF7FFFFFF), Color(0xDDF8FAFE), Color(0xBFE7EFF8)),
+                start = Offset.Zero,
+                end = Offset(700f, 420f),
             ) else Brush.horizontalGradient(listOf(base, end)),
             shape,
         )
@@ -820,7 +865,11 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
                 shape,
             ) else Modifier
         )
-        .background(if (glass) Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color.Transparent)) else headerSheen(), shape)
+        .background(
+            if (glass) Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x12FFFFFF), Color.Transparent))
+            else headerSheen(),
+            shape,
+        )
 }
 
 /** Лёгкая тень текста шапок, чтобы надписи выглядели объёмнее. */
@@ -3399,34 +3448,61 @@ private fun DesignCard(
     tint: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(24.dp)
+    val glass = LocalGlassTheme.current
+    val shape = RoundedCornerShape(26.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(if (LocalGlassTheme.current) 10.dp else 3.dp, shape, clip = false)
+            .shadow(
+                if (glass) 16.dp else 3.dp,
+                shape,
+                clip = false,
+                ambientColor = if (glass) Color(0x28566F91) else Color.Unspecified,
+                spotColor = if (glass) Color(0x1F566F91) else Color.Unspecified,
+            )
+            .clip(shape)
             .background(
-                if (LocalGlassTheme.current && tint == null) Brush.verticalGradient(
-                    listOf(Color(0xDFFFFFFF), Color(0xBFEFF4FB), Color(0xC9FFFFFF)),
+                if (glass && tint == null) Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xF5FFFFFF),
+                        Color(0xDDF7FAFE),
+                        Color(0xC9EDF3FA),
+                        Color(0xDDFCF4F6),
+                    ),
+                    start = Offset.Zero,
+                    end = Offset(850f, 680f),
                 ) else SolidColor(tint ?: MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                 shape,
             )
             .then(
-                if (LocalGlassTheme.current) Modifier.border(
-                    1.dp,
-                    Brush.verticalGradient(listOf(Color.White, Color(0xBFFFFFFF), Color(0x78AFC0D5))),
-                    shape,
-                ) else Modifier
-            )
-            .then(
-                if (LocalGlassTheme.current) Modifier.drawBehind {
-                    val inset = 22.dp.toPx()
+                if (glass) Modifier.drawBehind {
+                    val inset = 1.dp.toPx()
+                    val radius = 25.dp.toPx()
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.98f), Color.White.copy(alpha = 0.42f), Color(0x5593A9C4))
+                        ),
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                        cornerRadius = CornerRadius(radius),
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
                     drawLine(
                         brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.2f), Color.Transparent)
+                            listOf(Color.Transparent, Color.White, Color(0x66FFFFFF), Color.Transparent)
                         ),
-                        start = Offset(inset, 1.dp.toPx()),
-                        end = Offset(size.width - inset, 1.dp.toPx()),
+                        start = Offset(24.dp.toPx(), 1.5.dp.toPx()),
+                        end = Offset(size.width - 24.dp.toPx(), 1.5.dp.toPx()),
                         strokeWidth = 1.dp.toPx(),
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color(0x18FFFFFF), Color.Transparent),
+                            center = Offset(size.width * 0.92f, size.height * 0.08f),
+                            radius = size.width * 0.48f,
+                        ),
+                        radius = size.width * 0.48f,
+                        center = Offset(size.width * 0.92f, size.height * 0.08f),
                     )
                 } else Modifier
             )
