@@ -188,25 +188,24 @@ private val DesignLight = lightColorScheme(
     error = Color(0xFFB3261E),
 )
 
-/** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
-/** Dark Crystal Glass: дымчатые графитовые поверхности, светлая типографика и оранжевые акценты. */
+/** Glass: светлое матовое стекло, графитовая типографика и фирменные оранжевые акценты. */
 private val DesignGlass = DesignLight.copy(
-    background = Color(0xFF141519),
-    surface = Color(0xD934353D),
-    surfaceVariant = Color(0xB9474952),
-    surfaceBright = Color(0xE64B4D56),
-    surfaceDim = Color(0xFF202127),
-    surfaceContainerLowest = Color(0xCC24262D),
-    surfaceContainerLow = Color(0xD934363F),
-    surfaceContainer = Color(0xC93B3D46),
-    surfaceContainerHigh = Color(0xD9474952),
-    surfaceContainerHighest = Color(0xE650525B),
-    onSurface = Color(0xFFF4F4F6),
-    onBackground = Color(0xFFF4F4F6),
-    outline = Color(0xBFFFFFFF),
-    outlineVariant = Color(0x669DA3AF),
-    secondary = Color(0xFFB9BBC4),
-    onSurfaceVariant = Color(0xFFD0D1D6),
+    background = Color(0xFFF1F4FA),
+    surface = Color(0xF7FFFFFF),
+    surfaceVariant = Color(0xFFE9EEF6),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE8EDF5),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xF7FFFFFF),
+    surfaceContainer = Color(0xF2FFFFFF),
+    surfaceContainerHigh = Color(0xFFEFF3F9),
+    surfaceContainerHighest = Color(0xFFE7EDF6),
+    onSurface = Color(0xFF30343B),
+    onBackground = Color(0xFF30343B),
+    outline = Color(0xFFE2E8F0),
+    outlineVariant = Color(0xFFDCE3ED),
+    secondary = Color(0xFF788394),
+    onSurfaceVariant = Color(0xFF788394),
 )
 
 /** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
@@ -363,10 +362,10 @@ private fun GlassBackdrop() {
             radius = w * 0.68f,
             center = Offset(w * 0.28f, h * 0.92f),
         )
-        // Тёплое оранжевое свечение задаёт характер Dark Crystal.
+        // Нежное персиковое свечение поддерживает светлый Frosted Glass.
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x66FF7900), Color(0x22FF7900), Color.Transparent),
+                colors = listOf(Color(0x24FFB36C), Color(0x12FFB36C), Color.Transparent),
                 center = Offset(w * 0.92f, h * 0.88f),
                 radius = w * 0.48f,
             ),
@@ -418,7 +417,7 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
                         .fillMaxSize()
                         .background(
                             if (glass) Brush.linearGradient(
-                                colors = listOf(Color(0xFF111217), Color(0xFF202127), Color(0xFF17191F), Color(0xFF0D0E12)),
+                                colors = listOf(Color(0xFFF5F7FC), Color(0xFFEDF2FA), Color(0xFFF7F5F7), Color(0xFFEFF3FA)),
                                 start = Offset.Zero,
                                 end = Offset(900f, 1700f),
                             ) else SolidColor(scheme.background),
@@ -647,14 +646,14 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
                 spotColor = if (glass) Color(0x33FF7900) else Color.Unspecified)
             .background(
                 if (glass) Brush.verticalGradient(
-                    listOf(Color(0xD944464F), Color(0xC92C2E35), Color(0xD91B1D23)),
+                    listOf(Color(0xF7FFFFFF), Color(0xEAF5F7FC), Color(0xEAFBF1F0)),
                 ) else SolidColor(MaterialTheme.colorScheme.surface),
                 shape,
             )
             .then(
                 if (glass) Modifier.border(
                     1.dp,
-                    Brush.verticalGradient(listOf(Color(0xD9FFFFFF), Color(0x88FF9A42), Color(0x667A7D86))),
+                    Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0x66FFFFFF), Color(0x66D9E2EF))),
                     shape,
                 ) else Modifier
             )
@@ -854,7 +853,7 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
         .clip(shape)
         .background(
             if (glass) Brush.linearGradient(
-                colors = listOf(Color(0xD94B4D56), Color(0xC934363F), Color(0xD922242B)),
+                colors = listOf(Color(0xF7FFFFFF), Color(0xEAF4F7FC), Color(0xEAFBF0F1)),
                 start = Offset.Zero,
                 end = Offset(700f, 420f),
             ) else Brush.horizontalGradient(listOf(base, end)),
@@ -863,12 +862,12 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
         .then(
             if (glass) Modifier.border(
                 1.dp,
-                Brush.verticalGradient(listOf(Color(0xD9FFFFFF), Color(0x88FF9A42), Color(0x66FFFFFF))),
+                Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0x66FFFFFF), Color(0x55E3E9F2))),
                 shape,
             ) else Modifier
         )
         .background(
-            if (glass) Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x10FFFFFF), Color.Transparent))
+            if (glass) Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x18FFFFFF), Color.Transparent))
             else headerSheen(),
             shape,
         )
@@ -1193,7 +1192,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                 if (glass) {
                     drawRoundRect(
                         brush = Brush.linearGradient(
-                            colors = listOf(Color(0xE63B3D46), Color(0xD92A2C33), Color(0xC91D1F25)),
+                            colors = listOf(Color(0xF7FFFFFF), Color(0xEAF2F6FC), Color(0xEAFBF0F2)),
                             start = Offset(0f, 0f),
                             end = Offset(size.width, size.height),
                         ),
@@ -1209,7 +1208,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                         center = Offset(size.width * 0.18f, size.height * 0.08f),
                     )
                     drawRoundRect(
-                        brush = Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color.Transparent, Color(0x12A7BBD4))),
+                        brush = Brush.verticalGradient(listOf(Color(0x88FFFFFF), Color.Transparent, Color(0x18A7BBD4))),
                         cornerRadius = radius,
                     )
                     drawLine(
@@ -1271,7 +1270,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                         firstLine,
                         style = MaterialTheme.typography.titleSmall.copy(shadow = if (glass) null else HeaderTextShadow),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        color = if (glass) Color(0xFFF5F5F7) else Color.White,
+                        color = if (glass) Color(0xFF30343B) else Color.White,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
@@ -1318,7 +1317,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             modifier = Modifier
                 .size(44.dp)
                 .shadow(elevation = if (glass) 10.dp else 6.dp, shape = CircleShape, ambientColor = Color(0x44FF7900), spotColor = Color(0x33FF7900))
-                .background(if (glass) Color(0xD932343C) else Color.White, CircleShape)
+                .background(if (glass) Color(0xF7FFFFFF) else Color.White, CircleShape)
                 .then(if (glass) Modifier.border(1.dp, Color.White, CircleShape) else Modifier)
                 .onGloballyPositioned { bellOrigin = it.boundsInWindow().center }
                 .clickable { showNotifications = true },
@@ -1380,7 +1379,7 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                 .size(44.dp)
                 .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
                 .background(
-                    if (LocalGlassTheme.current) Color(0xD932343C) else Color.White,
+                    if (LocalGlassTheme.current) Color(0xF7FFFFFF) else Color.White,
                     CircleShape,
                 )
                 .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Color.White, CircleShape) else Modifier)
@@ -1401,7 +1400,7 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                     fontSize = if (title.length > 22) 19.sp else MaterialTheme.typography.titleLarge.fontSize,
                     shadow = HeaderTextShadow,
                 ),
-                color = if (LocalGlassTheme.current) Color(0xFFF5F5F7) else Color.White,
+                color = if (LocalGlassTheme.current) Color(0xFF30343B) else Color.White,
                 maxLines = 1,
                 softWrap = false,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
@@ -1414,7 +1413,7 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                         lineHeight = 14.sp,
                         shadow = HeaderTextShadow,
                     ),
-                    color = if (LocalGlassTheme.current) Color(0xFFCFD0D6) else Color.White.copy(alpha = 0.92f),
+                    color = if (LocalGlassTheme.current) Color(0xFF788394) else Color.White.copy(alpha = 0.92f),
                     maxLines = 3,
                 )
             }
@@ -3453,14 +3452,14 @@ private fun DesignCard(
     val glass = LocalGlassTheme.current
     val cardAlpha = LocalCardAlpha.current.coerceIn(0.2f, 1f)
     val shape = RoundedCornerShape(26.dp)
-    val glassBase = MaterialTheme.colorScheme.surface
-    val glassTop = glassBase.copy(alpha = (glassBase.alpha * 0.96f * cardAlpha).coerceIn(0f, 1f))
-    val glassMiddle = lerp(glassBase, Color(0xFF44464F), 0.16f)
-        .copy(alpha = (glassBase.alpha * 0.90f * cardAlpha).coerceIn(0f, 1f))
-    val glassBottom = lerp(glassBase, Color(0xFF22242B), 0.28f)
-        .copy(alpha = (glassBase.alpha * 0.86f * cardAlpha).coerceIn(0f, 1f))
-    val glassWarmEdge = lerp(glassBase, Color(0xFF63391F), 0.16f)
-        .copy(alpha = (glassBase.alpha * 0.82f * cardAlpha).coerceIn(0f, 1f))
+    val glassBase = Color(0xFFFDFEFF)
+    val glassTop = glassBase.copy(alpha = (0.98f * cardAlpha).coerceIn(0f, 1f))
+    val glassMiddle = lerp(glassBase, Color(0xFFEAF1F9), 0.12f)
+        .copy(alpha = (0.92f * cardAlpha).coerceIn(0f, 1f))
+    val glassBottom = lerp(glassBase, Color(0xFFE5EDF7), 0.18f)
+        .copy(alpha = (0.88f * cardAlpha).coerceIn(0f, 1f))
+    val glassWarmEdge = lerp(glassBase, Color(0xFFFFEEE5), 0.16f)
+        .copy(alpha = (0.90f * cardAlpha).coerceIn(0f, 1f))
     val cardBrush = Brush.linearGradient(
         colors = listOf(glassTop, glassMiddle, glassBottom, glassWarmEdge),
         start = Offset.Zero,
@@ -3490,7 +3489,7 @@ private fun DesignCard(
                     val radius = 25.dp.toPx()
                     drawRoundRect(
                         brush = Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.82f), Color.White.copy(alpha = 0.22f), Color(0x66FF8A28))
+                            listOf(Color.White.copy(alpha = 0.96f), Color.White.copy(alpha = 0.48f), Color(0x66B7C7DA))
                         ),
                         topLeft = Offset(inset, inset),
                         size = Size(size.width - inset * 2f, size.height - inset * 2f),
@@ -3499,7 +3498,7 @@ private fun DesignCard(
                     )
                     drawLine(
                         brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color.White.copy(alpha = 0.82f), Color(0x88FF9A42), Color.Transparent)
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.96f), Color(0x66FFB36C), Color.Transparent)
                         ),
                         start = Offset(24.dp.toPx(), 1.5.dp.toPx()),
                         end = Offset(size.width - 24.dp.toPx(), 1.5.dp.toPx()),
@@ -3507,7 +3506,7 @@ private fun DesignCard(
                     )
                     drawLine(
                         brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color(0x55FF7900), Color.Transparent)
+                            listOf(Color.Transparent, Color(0x33A8BBD2), Color.Transparent)
                         ),
                         start = Offset(30.dp.toPx(), size.height - 1.5.dp.toPx()),
                         end = Offset(size.width - 30.dp.toPx(), size.height - 1.5.dp.toPx()),
