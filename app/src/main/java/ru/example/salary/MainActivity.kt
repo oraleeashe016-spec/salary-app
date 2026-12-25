@@ -1619,9 +1619,11 @@ private fun SettingsMenu(onOpen: (String) -> Unit) {
                     .fillMaxWidth()
                     .shadow(3.dp, cardShape, clip = false)
                     .background(
-                        MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current),
+                        if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xDFFFFFFF), Color(0xBFEAF1FA)))
+                        else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                         cardShape,
                     )
+                    .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Color.White, cardShape) else Modifier)
                     .clip(cardShape)
                     .clickable { onOpen(item.key) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -2174,7 +2176,11 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
             .fillMaxWidth()
             .shadow(10.dp, shape, clip = false, ambientColor = Color(0x33FF7900), spotColor = Color(0x55FF7900))
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current))
+            .background(
+                if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xDFFFFFFF), Color(0xBFEFF4FB), Color(0xC9FFFFFF)))
+                else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current))
+            )
+            .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Brush.verticalGradient(listOf(Color.White, Color(0x80AFC0D5))), shape) else Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -2334,7 +2340,10 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    .background(
+                                        if (LocalGlassTheme.current) Color(0xB8E5EDF7) else MaterialTheme.colorScheme.surfaceVariant,
+                                        RoundedCornerShape(8.dp),
+                                    ),
                                 contentAlignment = Alignment.Center,
                             ) {
                         Text(
@@ -2445,7 +2454,12 @@ private fun ColumnScope.EmployeeDetails(
                     .height(64.dp)
                     .shadow(3.dp, shape, clip = false)
                     .clip(shape)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current))
+                    .background(
+                        if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xDFFFFFFF), Color(0xBFEAF1FA)))
+                        else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
+                        shape,
+                    )
+                    .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Color.White, shape) else Modifier)
                     .clickable { onOpenPremiums() }
                     .padding(horizontal = 16.dp),
             ) {
@@ -3185,7 +3199,12 @@ private fun AssetBlockCard(
             .fillMaxHeight()
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current))
+            .background(
+                if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xDFFFFFFF), Color(0xBFEAF1FA)))
+                else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
+                shape,
+            )
+            .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Color.White.copy(alpha = 0.9f), shape) else Modifier)
             .padding(16.dp),
     ) {
         Column(
