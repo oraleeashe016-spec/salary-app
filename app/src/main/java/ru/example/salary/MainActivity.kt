@@ -118,6 +118,7 @@ import androidx.compose.ui.draw.paint
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -185,6 +186,22 @@ private val DesignLight = lightColorScheme(
     outline = Color(0xFFEAEAF0),
     outlineVariant = Color(0xFFEAEAF0),
     error = Color(0xFFB3261E),
+)
+
+/** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
+/** Полупрозрачная светлая палитра Glass в духе iOS. */
+private val DesignGlass = DesignLight.copy(
+    background = Color(0xFFF1F4F9),
+    surface = Color(0xEFFFFFFF),
+    surfaceVariant = Color(0xDDF7F9FC),
+    surfaceBright = Color(0xF7FFFFFF),
+    surfaceContainerLowest = Color(0xEFFFFFFF),
+    surfaceContainerLow = Color(0xEAFBFCFE),
+    surfaceContainer = Color(0xE6F7F9FC),
+    surfaceContainerHigh = Color(0xE0F2F5FA),
+    surfaceContainerHighest = Color(0xDCEEF2F8),
+    outline = Color(0x66FFFFFF),
+    outlineVariant = Color(0x80D7DFEA),
 )
 
 /** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
@@ -311,18 +328,42 @@ private val SalaryTypography: Typography = Typography().let { t ->
 @Composable
 private fun SalaryRoot(vm: MainViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val dark = when (state.themeMode) {
-        1 -> false
-        2 -> true
-        else -> isSystemInDarkTheme()
-    }
-    MaterialTheme(
-        colorScheme = appColorScheme(dark, state.accentColor, state.cardColor, state.textColor),
-        typography = SalaryTypography,
-    ) {
-        CompositionLocalProvider(LocalCardAlpha provides state.cardAlpha / 100f) {
-            Surface(modifier = Modifier.fillMaxSize()) {
-                SalaryScreen(vm = vm)
+    // Режим 0 теперь Glass, а не системная тема. Светлая и тёмная остаются отдельными.
+    val dark = state.themeMode == 2
+    val glass = state.themeMode == 0
+    val lightScheme = appColorScheme(
+        dark = false,
+        accent = state.accentColor,
+        card = state.cardColor,
+        text = state.textColor,
+    )
+    val scheme = if (glass) DesignGlass.copy(
+        primary = lightScheme.primary,
+        primaryContainer = lightScheme.primaryContainer,
+        onPrimaryContainer = lightScheme.onPrimaryContainer,
+        outline = lightScheme.outline,
+        surface = if (state.cardColor != 0) Color(state.cardColor).copy(alpha = 0.88f) else DesignGlass.surface,
+        onSurface = lightScheme.onSurface,
+        onBackground = lightScheme.onBackground,
+        onSurfaceVariant = lightScheme.onSurfaceVariant,
+    ) else appColorScheme(dark, state.accentColor, state.cardColor, state.textColor)
+    MaterialTheme(colorScheme = scheme, typography = SalaryTypography) {
+        CompositionLocalProvider(
+            LocalCardAlpha provides state.cardAlpha / 100f,
+            LocalGlassTheme provides glass,
+        ) {
+            Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            if (glass) Brush.linearGradient(
+                                listOf(Color(0xFFF9FBFF), Color(0xFFEFF3F9), Color(0xFFF7F8FC)),
+                            ) else SolidColor(scheme.background),
+                        ),
+                ) {
+                    SalaryScreen(vm = vm)
+                }
             }
         }
     }
@@ -537,8 +578,20 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .shadow(6.dp, shape, clip = false)
-            .background(MaterialTheme.colorScheme.surface, shape)
+            .shadow(if (LocalGlassTheme.current) 14.dp else 6.dp, shape, clip = false)
+            .background(
+                if (LocalGlassTheme.current) Brush.verticalGradient(
+                    listOf(Color(0xF7FFFFFF), Color(0xDDF8FAFE)),
+                ) else SolidColor(MaterialTheme.colorScheme.surface),
+                shape,
+            )
+            .then(
+                if (LocalGlassTheme.current) Modifier.border(
+                    1.dp,
+                    Brush.verticalGradient(listOf(Color.White, Color(0x99D7E0EC))),
+                    shape,
+                ) else Modifier
+            )
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -1285,10 +1338,10 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
                     )
                 }
                 "appearance" -> {
-                    SettingsGroup(title = "Оформление", hint = "Тема и цвета. Сохраняются на телефоне", icon = R.drawable.ic_set_appearance) {
+                    SettingsGroup(title = "Оформление", hint = "Glass в стиле iOS, светлая и тёмная темы", icon = R.drawable.ic_set_appearance) {
                         Text("Тема", style = MaterialTheme.typography.labelLarge)
                         SegmentedRow(
-                            options = listOf("Системная", "Светлая", "Тёмная"),
+                            options = listOf("Glass", "Светлая", "Тёмная"),
                             selected = state.themeMode,
                             onPick = vm::setThemeMode,
                         )
@@ -2454,6 +2507,7 @@ private fun Double.signedRub(): String = (if (this >= 0) "+" else "−") + abs(t
 
 /** Непрозрачность заливки блоков (0.2–1.0), задаётся в настройках. */
 val LocalCardAlpha = compositionLocalOf { 1f }
+private val LocalGlassTheme = compositionLocalOf { false }
 
 /** Иконки из архива DNS Зарплата UI Assets (контуры 128×128). */
 private fun strokeIcon(name: String, d: String): ImageVector =
@@ -3142,10 +3196,19 @@ private fun DesignCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(3.dp, shape, clip = false)
+            .shadow(if (LocalGlassTheme.current) 10.dp else 3.dp, shape, clip = false)
             .background(
-                tint ?: MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current),
+                if (LocalGlassTheme.current && tint == null) Brush.verticalGradient(
+                    listOf(Color(0xF2FFFFFF), Color(0xDDF8FAFE)),
+                ) else SolidColor(tint ?: MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                 shape,
+            )
+            .then(
+                if (LocalGlassTheme.current) Modifier.border(
+                    1.dp,
+                    Brush.verticalGradient(listOf(Color.White, Color(0x99D6DFEA))),
+                    shape,
+                ) else Modifier
             )
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing),

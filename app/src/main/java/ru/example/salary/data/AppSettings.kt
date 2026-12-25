@@ -78,7 +78,7 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(K_OFFLINE, true)
         set(value) = prefs.edit().putBoolean(K_OFFLINE, value).apply()
 
-    /** Тема: 0 — как в системе, 1 — светлая, 2 — тёмная. */
+    /** Тема: 0 — Glass, 1 — светлая, 2 — тёмная. */
     var themeMode: Int
         get() = prefs.getInt(K_THEME, 0)
         set(value) = prefs.edit().putInt(K_THEME, value).apply()
