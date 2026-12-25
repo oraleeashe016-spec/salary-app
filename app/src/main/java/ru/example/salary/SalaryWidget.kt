@@ -27,8 +27,10 @@ class SalaryWidget : AppWidgetProvider() {
         internal fun buildViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_salary)
             val cached = EmployeeCache.load(context)
-            val name = AppSettings(context).selectedEmployee
-            val employee = name?.let { n -> cached?.employees?.find { it.name == n } }
+            val key = AppSettings(context).selectedEmployee
+            val employee = key?.let { k ->
+                cached?.employees?.find { it.id == k } ?: cached?.employees?.find { it.name == k }
+            }
 
             if (employee == null || cached == null) {
                 views.setTextViewText(R.id.widget_name, "DNS Зарплата")
