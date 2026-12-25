@@ -920,7 +920,7 @@ private fun NotificationsContent(
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = "Закрыть",
-                    tint = if (LocalGlassTheme.current) Color(0xFFF5F5F7) else Color(0xFF30343B),
+                    tint = if (LocalGlassTheme.current) Color(0xFF30343B) else Color(0xFF30343B),
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -1279,7 +1279,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                             patronymic,
                             style = MaterialTheme.typography.titleSmall.copy(shadow = if (glass) null else HeaderTextShadow),
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            color = if (glass) Color(0xFFF5F5F7) else Color.White,
+                            color = if (glass) Color(0xFF30343B) else Color.White,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
@@ -1301,7 +1301,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     "DNS",
                     style = MaterialTheme.typography.titleLarge.copy(shadow = if (glass) null else HeaderTextShadow),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                    color = if (glass) Color(0xFFF5F5F7) else Color.White,
+                    color = if (glass) Color(0xFF30343B) else Color.White,
                 )
                 Box(
                     modifier = Modifier
@@ -1309,7 +1309,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                         .size(1.dp, 16.dp)
                         .background(if (glass) Color(0x55FFFFFF) else Color.White.copy(alpha = 0.6f)),
                 )
-                Text("Зарплата", style = MaterialTheme.typography.titleLarge.copy(shadow = if (glass) null else HeaderTextShadow), color = if (glass) Color(0xFFF5F5F7) else Color.White)
+                Text("Зарплата", style = MaterialTheme.typography.titleLarge.copy(shadow = if (glass) null else HeaderTextShadow), color = if (glass) Color(0xFF30343B) else Color.White)
             }
             Box(modifier = Modifier.weight(1f))
         }
