@@ -12,7 +12,7 @@ object ScheduleCache {
     private const val PREFS = "schedule_cache"
     private const val KEY = "data"
 
-    /** Сохраняет дни текущего и следующего месяца вместе, график привязан к имени сотрудника. */
+    /** Сохраняет дни текущего и следующего месяца; ключ включает магазин и ФИО сотрудника. */
     fun save(context: Context, employee: String, days: List<ScheduleDay>) {
         val arr = JSONArray()
         days.forEach {
@@ -32,7 +32,7 @@ object ScheduleCache {
             .edit().putString(KEY, root.toString()).apply()
     }
 
-    /** Сохранённый график или null, если его нет или он другого сотрудника. */
+    /** Сохранённый график или null, если его нет или он другого сотрудника. Поддерживается старый ключ по ФИО. */
     fun load(context: Context, employee: String): CachedSchedule? = try {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
         if (raw == null) {
