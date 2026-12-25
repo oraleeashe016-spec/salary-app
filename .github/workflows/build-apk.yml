@@ -8,6 +8,11 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+# Несколько push подряд не должны вычислять один тег и перезаписывать APK друг друга.
+concurrency:
+  group: salary-app-release
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -46,10 +51,15 @@ jobs:
             const version = parts.join(".");
             core.setOutput("name", version);
             core.setOutput("tag", `v${version}`);
+            // Единая монотонная схема с release.yml: 1.0.8 -> 1000008.
+            core.setOutput("code", parts[0] * 1000000 + parts[1] * 1000 + parts[2]);
+
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest --no-daemon
 
       - name: Build release APK
         env:
-          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.code }}
           APP_VERSION_NAME: ${{ steps.version.outputs.name }}
           KS_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
