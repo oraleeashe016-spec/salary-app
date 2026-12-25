@@ -21,7 +21,10 @@ data class Employee(
     val forecastPay: Double,
     /** Премии по колонкам таблицы (F..W), ненулевые. */
     val premiums: List<PremiumItem> = emptyList(),
-)
+) {
+    /** Стабильный ключ внутри таблицы: одних ФИО недостаточно из-за возможных тёзок. */
+    val id: String get() = "$store\u001F$name"
+}
 
 data class PremiumItem(val name: String, val amount: Double)
 
@@ -145,14 +148,26 @@ class SnapshotStore(context: Context) {
         val root = load()
         val premiumRoot = loadPremiums()
         for (e in employees) {
-            val days = root.optJSONObject(e.name) ?: JSONObject().also { root.put(e.name, it) }
+            val days = root.optJSONObject(e.id) ?: JSONObject().also { migrated ->
+                root.optJSONObject(e.name)?.let { legacy ->
+                    legacy.keys().forEach { day -> migrated.put(day, legacy.get(day)) }
+                    root.remove(e.name)
+                }
+                root.put(e.id, migrated)
+            }
             // Таблица публикует заработок за прошедший день: снимок, загруженный 24-го,
             // относится к 23-му. Удаляем ранее сохранённую запись с датой загрузки,
             // чтобы после исправления не оставались две записи за один период.
             days.remove(date.plusDays(1).toString())
             days.put(date.toString(), e.currentPay)
 
-            val premiumDays = premiumRoot.optJSONObject(e.name) ?: JSONObject().also { premiumRoot.put(e.name, it) }
+            val premiumDays = premiumRoot.optJSONObject(e.id) ?: JSONObject().also { migrated ->
+                premiumRoot.optJSONObject(e.name)?.let { legacy ->
+                    legacy.keys().forEach { day -> migrated.put(day, legacy.get(day)) }
+                    premiumRoot.remove(e.name)
+                }
+                premiumRoot.put(e.id, migrated)
+            }
             premiumDays.remove(date.plusDays(1).toString())
             val categories = JSONObject()
             e.premiums.forEach { categories.put(it.name, it.amount) }
@@ -162,9 +177,14 @@ class SnapshotStore(context: Context) {
         premiumPrefs.edit().putString(KEY, premiumRoot.toString()).apply()
     }
 
-    /** Премии по категориям за каждый сохранённый день. */
-    fun premiumHistory(name: String): Map<LocalDate, Map<String, Double>> {
-        val days = loadPremiums().optJSONObject(name) ?: return emptyMap()
+    /** Премии сотрудника; старый кэш по ФИО остаётся доступен после обновления приложения. */
+    fun premiumHistory(employee: Employee): Map<LocalDate, Map<String, Double>> {
+        val current = premiumHistory(employee.id)
+        return if (current.isNotEmpty()) current else premiumHistory(employee.name)
+    }
+
+    private fun premiumHistory(key: String): Map<LocalDate, Map<String, Double>> {
+        val days = loadPremiums().optJSONObject(key) ?: return emptyMap()
         val out = TreeMap<LocalDate, Map<String, Double>>()
         days.keys().forEach { key ->
             val categories = days.getJSONObject(key)
@@ -180,9 +200,14 @@ class SnapshotStore(context: Context) {
         JSONObject()
     }
 
-    /** Снимки сотрудника, отсортированные по дате. */
-    fun history(name: String): Map<LocalDate, Double> {
-        val days = load().optJSONObject(name) ?: return emptyMap()
+    /** Снимки сотрудника; поддерживается миграция старого кэша, где ключом было только ФИО. */
+    fun history(employee: Employee): Map<LocalDate, Double> {
+        val current = history(employee.id)
+        return if (current.isNotEmpty()) current else history(employee.name)
+    }
+
+    private fun history(key: String): Map<LocalDate, Double> {
+        val days = load().optJSONObject(key) ?: return emptyMap()
         val out = TreeMap<LocalDate, Double>()
         days.keys().forEach { key -> out[LocalDate.parse(key)] = days.getDouble(key) }
         return out
