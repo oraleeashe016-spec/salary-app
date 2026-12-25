@@ -191,20 +191,22 @@ private val DesignLight = lightColorScheme(
 /** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
 /** Полупрозрачная светлая палитра Glass в духе iOS. */
 private val DesignGlass = DesignLight.copy(
-    background = Color(0xFFF1F5FB),
-    surface = Color(0xCFFFFFFF),
-    surfaceVariant = Color(0xBFEAF0F8),
-    surfaceBright = Color(0xF5FFFFFF),
-    surfaceDim = Color(0xFFE5ECF5),
-    surfaceContainerLowest = Color(0xE8FFFFFF),
-    surfaceContainerLow = Color(0xDDFBFCFF),
-    surfaceContainer = Color(0xC9F0F5FB),
-    surfaceContainerHigh = Color(0xC2E8EFF8),
-    surfaceContainerHighest = Color(0xD1E4ECF6),
-    outline = Color(0xCCFFFFFF),
-    outlineVariant = Color(0x8097ABC4),
-    secondary = Color(0xFF68778B),
-    onSurfaceVariant = Color(0xFF596A80),
+    background = Color(0xFF141519),
+    surface = Color(0xD934353D),
+    surfaceVariant = Color(0xB9474952),
+    surfaceBright = Color(0xE64B4D56),
+    surfaceDim = Color(0xFF202127),
+    surfaceContainerLowest = Color(0xCC24262D),
+    surfaceContainerLow = Color(0xD934363F),
+    surfaceContainer = Color(0xC93B3D46),
+    surfaceContainerHigh = Color(0xD9474952),
+    surfaceContainerHighest = Color(0xE650525B),
+    onSurface = Color(0xFFF4F4F6),
+    onBackground = Color(0xFFF4F4F6),
+    outline = Color(0xBFFFFFFF),
+    outlineVariant = Color(0x669DA3AF),
+    secondary = Color(0xFFB9BBC4),
+    onSurfaceVariant = Color(0xFFD0D1D6),
 )
 
 /** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
@@ -336,7 +338,7 @@ private fun GlassBackdrop() {
         val h = size.height
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x66FFFFFF), Color(0x22C9DDF7), Color.Transparent),
+                colors = listOf(Color(0x22FFFFFF), Color(0x10FF8A28), Color.Transparent),
                 center = Offset(w * 0.12f, h * 0.12f),
                 radius = w * 0.72f,
             ),
@@ -345,7 +347,7 @@ private fun GlassBackdrop() {
         )
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x55D5E5F8), Color(0x18AFC8E8), Color.Transparent),
+                colors = listOf(Color(0x55FF7900), Color(0x20FF7900), Color.Transparent),
                 center = Offset(w * 0.92f, h * 0.43f),
                 radius = w * 0.62f,
             ),
@@ -354,17 +356,17 @@ private fun GlassBackdrop() {
         )
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x55FFFFFF), Color(0x20D5DFF0), Color.Transparent),
+                colors = listOf(Color(0x22FFFFFF), Color(0x18FF7900), Color.Transparent),
                 center = Offset(w * 0.28f, h * 0.92f),
                 radius = w * 0.68f,
             ),
             radius = w * 0.68f,
             center = Offset(w * 0.28f, h * 0.92f),
         )
-        // Тёплый коралловый отсвет балансирует холодную голубую подложку.
+        // Тёплое оранжевое свечение задаёт характер Dark Crystal.
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x30F6A7B2), Color(0x14F6A7B2), Color.Transparent),
+                colors = listOf(Color(0x66FF7900), Color(0x22FF7900), Color.Transparent),
                 center = Offset(w * 0.92f, h * 0.88f),
                 radius = w * 0.48f,
             ),
@@ -373,7 +375,7 @@ private fun GlassBackdrop() {
         )
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x26FFFFFF), Color.Transparent),
+                colors = listOf(Color(0x14FFFFFF), Color.Transparent),
                 center = Offset(w * 0.52f, h * 0.42f),
                 radius = w * 0.9f,
             ),
@@ -641,18 +643,18 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .shadow(if (glass) 18.dp else 6.dp, shape, clip = false,
-                ambientColor = if (glass) Color(0x335D7FA8) else Color.Unspecified,
-                spotColor = if (glass) Color(0x225D7FA8) else Color.Unspecified)
+                ambientColor = if (glass) Color(0x44FF7900) else Color.Unspecified,
+                spotColor = if (glass) Color(0x33FF7900) else Color.Unspecified)
             .background(
                 if (glass) Brush.verticalGradient(
-                    listOf(Color(0xD9FFFFFF), Color(0xBFEAF1FA), Color(0xC9FFFFFF)),
+                    listOf(Color(0xD944464F), Color(0xC92C2E35), Color(0xD91B1D23)),
                 ) else SolidColor(MaterialTheme.colorScheme.surface),
                 shape,
             )
             .then(
                 if (glass) Modifier.border(
                     1.dp,
-                    Brush.verticalGradient(listOf(Color.White, Color(0xA6FFFFFF), Color(0x70B9C8DA))),
+                    Brush.verticalGradient(listOf(Color(0xD9FFFFFF), Color(0x88FF9A42), Color(0x667A7D86))),
                     shape,
                 ) else Modifier
             )
@@ -846,13 +848,13 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
         .shadow(
             elevation = if (glass) 20.dp else 14.dp,
             shape = shape,
-            ambientColor = if (glass) Color(0x335E7FA8) else Color(0x66FF7900),
-            spotColor = if (glass) Color(0x225E7FA8) else Color(0x80FF7900),
+            ambientColor = if (glass) Color(0x44FF7900) else Color(0x66FF7900),
+            spotColor = if (glass) Color(0x33FF7900) else Color(0x80FF7900),
         )
         .clip(shape)
         .background(
             if (glass) Brush.linearGradient(
-                colors = listOf(Color(0xE8FFFFFF), Color(0xD2F8FAFE), Color(0xB9E7EFF8)),
+                colors = listOf(Color(0xD94B4D56), Color(0xC934363F), Color(0xD922242B)),
                 start = Offset.Zero,
                 end = Offset(700f, 420f),
             ) else Brush.horizontalGradient(listOf(base, end)),
@@ -861,7 +863,7 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
         .then(
             if (glass) Modifier.border(
                 1.dp,
-                Brush.verticalGradient(listOf(Color.White, Color(0xBFFFFFFF), Color(0x75AFC0D5))),
+                Brush.verticalGradient(listOf(Color(0xD9FFFFFF), Color(0x88FF9A42), Color(0x66FFFFFF))),
                 shape,
             ) else Modifier
         )
@@ -1182,8 +1184,8 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             .shadow(
                 elevation = if (glass) 20.dp else 14.dp,
                 shape = headerShape,
-                ambientColor = if (glass) Color(0x33758DAE) else Color(0x66FF7900),
-                spotColor = if (glass) Color(0x22758DAE) else Color(0x80FF7900),
+                ambientColor = if (glass) Color(0x44FF7900) else Color(0x66FF7900),
+                spotColor = if (glass) Color(0x33FF7900) else Color(0x80FF7900),
             )
             .clip(headerShape)
             .drawBehind {
@@ -1191,7 +1193,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                 if (glass) {
                     drawRoundRect(
                         brush = Brush.linearGradient(
-                            colors = listOf(Color(0xF5FFFFFF), Color(0xDDF7F9FD), Color(0xBFEAF0F8)),
+                            colors = listOf(Color(0xE63B3D46), Color(0xD92A2C33), Color(0xC91D1F25)),
                             start = Offset(0f, 0f),
                             end = Offset(size.width, size.height),
                         ),
@@ -1245,7 +1247,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             }
             .then(if (glass) Modifier.border(
                 1.dp,
-                Brush.verticalGradient(listOf(Color.White, Color(0xCCFFFFFF), Color(0x5595A9C3))),
+                Brush.verticalGradient(listOf(Color(0xE6FFFFFF), Color(0x88FF9B43), Color(0x667A7D86))),
                 headerShape,
             ) else Modifier)
             .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
@@ -1269,7 +1271,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                         firstLine,
                         style = MaterialTheme.typography.titleSmall.copy(shadow = if (glass) null else HeaderTextShadow),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        color = if (glass) Color(0xFF344154) else Color.White,
+                        color = if (glass) Color(0xFFF5F5F7) else Color.White,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
@@ -1278,7 +1280,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                             patronymic,
                             style = MaterialTheme.typography.titleSmall.copy(shadow = if (glass) null else HeaderTextShadow),
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            color = if (glass) Color(0xFF344154) else Color.White,
+                            color = if (glass) Color(0xFFF5F5F7) else Color.White,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
@@ -1315,8 +1317,8 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .shadow(elevation = if (glass) 10.dp else 6.dp, shape = CircleShape, ambientColor = Color(0x33758DAE), spotColor = Color(0x22758DAE))
-                .background(if (glass) Color(0xDFFFFFFF) else Color.White, CircleShape)
+                .shadow(elevation = if (glass) 10.dp else 6.dp, shape = CircleShape, ambientColor = Color(0x44FF7900), spotColor = Color(0x33FF7900))
+                .background(if (glass) Color(0xD932343C) else Color.White, CircleShape)
                 .then(if (glass) Modifier.border(1.dp, Color.White, CircleShape) else Modifier)
                 .onGloballyPositioned { bellOrigin = it.boundsInWindow().center }
                 .clickable { showNotifications = true },
@@ -1412,7 +1414,7 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                         lineHeight = 14.sp,
                         shadow = HeaderTextShadow,
                     ),
-                    color = if (LocalGlassTheme.current) Color(0xFF65758A) else Color.White.copy(alpha = 0.92f),
+                    color = if (LocalGlassTheme.current) Color(0xFFCFD0D6) else Color.White.copy(alpha = 0.92f),
                     maxLines = 3,
                 )
             }
@@ -3452,13 +3454,13 @@ private fun DesignCard(
     val cardAlpha = LocalCardAlpha.current.coerceIn(0.2f, 1f)
     val shape = RoundedCornerShape(26.dp)
     val glassBase = MaterialTheme.colorScheme.surface
-    val glassTop = glassBase.copy(alpha = (glassBase.alpha * 0.98f * cardAlpha).coerceIn(0f, 1f))
-    val glassMiddle = lerp(glassBase, Color(0xFFEAF1F9), 0.12f)
+    val glassTop = glassBase.copy(alpha = (glassBase.alpha * 0.96f * cardAlpha).coerceIn(0f, 1f))
+    val glassMiddle = lerp(glassBase, Color(0xFF44464F), 0.16f)
+        .copy(alpha = (glassBase.alpha * 0.90f * cardAlpha).coerceIn(0f, 1f))
+    val glassBottom = lerp(glassBase, Color(0xFF22242B), 0.28f)
+        .copy(alpha = (glassBase.alpha * 0.86f * cardAlpha).coerceIn(0f, 1f))
+    val glassWarmEdge = lerp(glassBase, Color(0xFF63391F), 0.16f)
         .copy(alpha = (glassBase.alpha * 0.82f * cardAlpha).coerceIn(0f, 1f))
-    val glassBottom = lerp(glassBase, Color(0xFFE5EDF7), 0.20f)
-        .copy(alpha = (glassBase.alpha * 0.74f * cardAlpha).coerceIn(0f, 1f))
-    val glassWarmEdge = lerp(glassBase, Color(0xFFF8E9ED), 0.10f)
-        .copy(alpha = (glassBase.alpha * 0.70f * cardAlpha).coerceIn(0f, 1f))
     val cardBrush = Brush.linearGradient(
         colors = listOf(glassTop, glassMiddle, glassBottom, glassWarmEdge),
         start = Offset.Zero,
@@ -3471,8 +3473,8 @@ private fun DesignCard(
                 if (glass) 16.dp else 3.dp,
                 shape,
                 clip = false,
-                ambientColor = if (glass) Color(0x28566F91) else Color.Unspecified,
-                spotColor = if (glass) Color(0x1F566F91) else Color.Unspecified,
+                ambientColor = if (glass) Color(0x40FF7900) else Color.Unspecified,
+                spotColor = if (glass) Color(0x2EFF7900) else Color.Unspecified,
             )
             .clip(shape)
             .background(
@@ -3488,7 +3490,7 @@ private fun DesignCard(
                     val radius = 25.dp.toPx()
                     drawRoundRect(
                         brush = Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.34f), Color(0x5593A9C4))
+                            listOf(Color.White.copy(alpha = 0.82f), Color.White.copy(alpha = 0.22f), Color(0x66FF8A28))
                         ),
                         topLeft = Offset(inset, inset),
                         size = Size(size.width - inset * 2f, size.height - inset * 2f),
@@ -3497,7 +3499,7 @@ private fun DesignCard(
                     )
                     drawLine(
                         brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color.White.copy(alpha = 0.92f), Color(0x66FFFFFF), Color.Transparent)
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.82f), Color(0x88FF9A42), Color.Transparent)
                         ),
                         start = Offset(24.dp.toPx(), 1.5.dp.toPx()),
                         end = Offset(size.width - 24.dp.toPx(), 1.5.dp.toPx()),
@@ -3505,7 +3507,7 @@ private fun DesignCard(
                     )
                     drawLine(
                         brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color(0x2693A9C4), Color.Transparent)
+                            listOf(Color.Transparent, Color(0x55FF7900), Color.Transparent)
                         ),
                         start = Offset(30.dp.toPx(), size.height - 1.5.dp.toPx()),
                         end = Offset(size.width - 30.dp.toPx(), size.height - 1.5.dp.toPx()),
