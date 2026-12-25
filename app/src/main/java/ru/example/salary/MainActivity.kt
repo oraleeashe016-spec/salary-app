@@ -470,7 +470,7 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
             LocalGlassTheme provides glass,
                 LocalGlassDark provides midnight,
         ) {
-            Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+            Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent, contentColor = scheme.onSurface) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -521,6 +521,7 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         bottomBar = {
             BottomNav(
                 selected = if (screen == Screen.SETTINGS) 3 else tab,
@@ -632,6 +633,7 @@ private fun MainScreen(
     }
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Column(
@@ -915,7 +917,7 @@ private fun Modifier.headerCapsule(height: Dp = 88.dp): Modifier {
         .then(
             if (glass) Modifier.border(
                 1.dp,
-                Brush.verticalGradient(if (LocalGlassDark.current) listOf(Color(0x3DFFFFFF), Color(0x1FFFFFFF)) else listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.32f))),
+                Brush.verticalGradient(if (LocalGlassDark.current) listOf(Color(0x26FFFFFF), Color(0x12FFFFFF)) else listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.32f))),
                 shape,
             ) else Modifier
         )
@@ -966,7 +968,7 @@ private fun NotificationsContent(
                 modifier = Modifier
                     .size(44.dp)
                     .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
-                    .background(Color.White, CircleShape)
+                    .background((if (LocalGlassDark.current) Color(0xE6263050) else Color.White), CircleShape)
                     .clickable(onClick = onClose),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1233,7 +1235,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
-            .height(88.dp)
+            .height(if (glass) 80.dp else 88.dp)
             .shadow(
                 elevation = if (glass) 16.dp else 14.dp,
                 shape = headerShape,
@@ -1251,7 +1253,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                         cornerRadius = radius,
                     )
                     drawLine(
-                        color = if (glassDark) Color.White.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.92f),
+                        color = if (glassDark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.92f),
                         start = Offset(24.dp.toPx(), 0.8.dp.toPx()),
                         end = Offset(size.width - 24.dp.toPx(), 0.8.dp.toPx()),
                         strokeWidth = 1.dp.toPx(),
@@ -1276,7 +1278,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             }
             .then(if (glass) Modifier.border(
                 1.dp,
-                Brush.verticalGradient(if (LocalGlassDark.current) listOf(Color(0x3DFFFFFF), Color(0x1FFFFFFF)) else listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.32f))),
+                Brush.verticalGradient(if (LocalGlassDark.current) listOf(Color(0x26FFFFFF), Color(0x12FFFFFF)) else listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.32f))),
                 headerShape,
             ) else Modifier)
             .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
@@ -1489,6 +1491,7 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Column(
@@ -1762,7 +1765,7 @@ private fun SettingsMenu(onOpen: (String) -> Unit) {
                         else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                         cardShape,
                     )
-                    .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Color.White, cardShape) else Modifier)
+                    .then(if (LocalGlassTheme.current) Modifier.border(1.dp, (if (LocalGlassDark.current) Color(0x26FFFFFF) else Color.White), cardShape) else Modifier)
                     .clip(cardShape)
                     .clickable { onOpen(item.key) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1779,9 +1782,10 @@ private fun SettingsMenu(onOpen: (String) -> Unit) {
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Image(
+                        Icon(
                             painter = painterResource(item.icon),
                             contentDescription = null,
+                            tint = if (LocalGlassDark.current) MaterialTheme.colorScheme.primary else Color.Unspecified,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -1879,7 +1883,7 @@ private fun SegmentedRow(options: List<String>, selected: Int, onPick: (Int) -> 
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (glass) Color(0x14787880) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .background(if (LocalGlassDark.current) Color(0x1FFFFFFF) else if (glass) Color(0x14787880) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             .then(if (!glass) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)) else Modifier)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -1902,6 +1906,7 @@ private fun SegmentedRow(options: List<String>, selected: Int, onPick: (Int) -> 
                     .clip(segmentShape)
                     .background(
                         when {
+                            active && LocalGlassDark.current -> Color(0xFF3A4866)
                             active && glass -> Color.White.copy(alpha = 0.94f)
                             active -> MaterialTheme.colorScheme.surface
                             else -> Color.Transparent
@@ -1994,6 +1999,7 @@ private fun PremiumScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Column(
@@ -2014,8 +2020,8 @@ private fun PremiumScreen(
                 Text(
                     employee.name,
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = 26.sp,
-                        lineHeight = 32.sp,
+                        fontSize = 20.sp,
+                        lineHeight = 26.sp,
                     ),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -2050,7 +2056,7 @@ private fun PremiumScreen(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (categories.isEmpty()) {
-                Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium)
+                Text("Премий по категориям пока нет.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 DesignCard(
                     padding = 18.dp,
@@ -2074,8 +2080,8 @@ private fun PremiumInfoRow(label: String, value: String) {
             text = label,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 17.sp,
-                lineHeight = 22.sp,
+                fontSize = 16.sp,
+                lineHeight = 21.sp,
             ),
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -2083,10 +2089,10 @@ private fun PremiumInfoRow(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 17.sp,
-                lineHeight = 22.sp,
+                fontSize = 16.sp,
+                lineHeight = 21.sp,
             ),
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End,
             maxLines = 1,
@@ -2166,7 +2172,7 @@ private fun MonthScreen(
                 modifier = Modifier
                     .size(44.dp)
                     .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
-                    .background(Color.White, CircleShape)
+                    .background((if (LocalGlassDark.current) Color(0xE6263050) else Color.White), CircleShape)
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -2227,7 +2233,7 @@ private fun MonthScreen(
             itemsIndexed(earnings, key = { _, d -> d.date.toString() }) { index, day ->
                 val amount = day.amount
                 val active = index == 0
-                val accent = Color(0xFFF47700)
+                val accent = if (LocalGlassDark.current) Color(0xFF64D2FF) else Color(0xFFF47700)
                 val cardShape = RoundedCornerShape(24.dp)
                 Row(
                     modifier = Modifier
@@ -2282,7 +2288,7 @@ private fun MonthScreen(
                                     Text(
                                         amount?.let { if (it > 0) "+" + it.rub() else it.rub() } ?: "—",
                                         style = MaterialTheme.typography.bodyLarge,
-                                        color = Color.White,
+                                        color = MaterialTheme.colorScheme.onPrimary,
                                     )
                                 }
                             }
@@ -2300,8 +2306,8 @@ private fun MonthScreen(
 /** Вертикальная линия таймлайна с маркерами (по ассету timeline-rail). */
 @Composable
 private fun TimelineRail(active: Boolean, first: Boolean, last: Boolean, modifier: Modifier) {
-    val line = Color(0xFFC7CBD1)
-    val accent = Color(0xFFF47700)
+    val line = if (LocalGlassDark.current) Color(0xFF2C3854) else Color(0xFFC7CBD1)
+    val accent = if (LocalGlassDark.current) Color(0xFF64D2FF) else Color(0xFFF47700)
     Canvas(modifier = modifier) {
         val cx = size.width / 2f
         val cy = size.height / 2f
@@ -2690,7 +2696,7 @@ private fun ColumnScope.EmployeeDetails(
                     .drawBehind {
                         if (glass) {
                             drawLine(
-                                Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color.Transparent)),
+                                Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.25f), Color.Transparent)),
                                 Offset(20.dp.toPx(), 1.dp.toPx()),
                                 Offset(size.width - 20.dp.toPx(), 1.dp.toPx()),
                                 1.dp.toPx(),
@@ -2781,6 +2787,7 @@ private fun DayScreen(
 ) {
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Column(
@@ -3033,7 +3040,8 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .size(34.dp)
+                                        .size(36.dp)
+                                        .clip(CircleShape)
                                         .background(
                                             if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                             CircleShape,
@@ -3050,41 +3058,57 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
                         }
                     }
                 }
-                days.forEach { day ->
-                    val on = day.hours > 0
-                    DesignCard(padding = 12.dp, verticalSpacing = 2.dp) {
+                // Единый сгруппированный список в духе iOS вместо 30 отдельных карточек: легче читать и листать.
+                DesignCard(padding = 6.dp, verticalSpacing = 0.dp) {
+                    days.forEachIndexed { index, day ->
+                        val on = day.hours > 0
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     day.date.format(DATE_FMT),
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
+                                if (day.note.isNotBlank()) {
+                                    Text(
+                                        day.note,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = offColor,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            if (on) {
                                 Text(
-                                    day.note,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    "%.0f ч".format(day.hours),
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = offColor,
                                 )
                             }
                             Box(
                                 modifier = Modifier
+                                    .clip(RoundedCornerShape(11.dp))
                                     .background(
-                                        if (on) shiftColor else MaterialTheme.colorScheme.surfaceVariant,
-                                        RoundedCornerShape(12.dp),
+                                        if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                     )
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    .padding(horizontal = 11.dp, vertical = 5.dp),
                             ) {
                                 Text(
                                     day.code,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                    color = if (on) MaterialTheme.colorScheme.onPrimary else offColor,
+                                    color = if (on) MaterialTheme.colorScheme.primary else offColor,
                                 )
                             }
+                        }
+                        if (index < days.lastIndex) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.6.dp)
                         }
                     }
                 }
@@ -3123,34 +3147,7 @@ private fun PaymentsTab(employee: Employee, schedule: List<ScheduleDay>) {
     val store = remember { NotesStore(context) }
     // По умолчанию открыта страница «Заметки» (0).
     var section by rememberSaveable { mutableStateOf(0) }
-    DesignCard(padding = 6.dp) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            val selectedColors = ButtonDefaults.buttonColors()
-            val idleColors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            Button(
-                onClick = { section = 0 },
-                shape = RoundedCornerShape(18.dp),
-                colors = if (section == 0) selectedColors else idleColors,
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Text("Заметки", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-            }
-            Button(
-                onClick = { section = 1 },
-                shape = RoundedCornerShape(18.dp),
-                colors = if (section == 1) selectedColors else idleColors,
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Text("Достижения", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-            }
-        }
-    }
+    SegmentedRow(options = listOf("Заметки", "Достижения"), selected = section, onPick = { section = it })
     if (section == 0) NotesSection(store) else AchievementsSection(employee, schedule)
 }
 
@@ -3181,6 +3178,7 @@ private fun NotesSection(store: NotesStore) {
                             .fillMaxWidth()
                             .heightIn(min = 96.dp),
                         minLines = 3,
+                        shape = RoundedCornerShape(16.dp),
                     )
                     Button(
                         onClick = {
@@ -3232,14 +3230,23 @@ private fun NotesSection(store: NotesStore) {
             }
         }
 
-        // Пустой список: серый текст по центру области.
+        // Пустой список: понятная подсказка в стеклянной карточке.
         if (notes.isEmpty() && !editing) {
-            Text(
-                "Нет заметок",
-                modifier = Modifier.align(Alignment.Center),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            DesignCard(padding = 22.dp, verticalSpacing = 8.dp) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("Пока нет заметок", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "Нажмите «+» в углу, чтобы записать детали смены или начисления",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
 
         // Оранжевая круглая кнопка «+» в правом нижнем углу.
@@ -3247,7 +3254,7 @@ private fun NotesSection(store: NotesStore) {
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .size(56.dp)
-                .shadow(6.dp, CircleShape, ambientColor = Color(0x44FF7900), spotColor = Color(0x66FF7900))
+                .shadow(8.dp, CircleShape, ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
                 .background(MaterialTheme.colorScheme.primary, CircleShape)
                 .clickable { editing = !editing },
             contentAlignment = Alignment.Center,
@@ -3255,7 +3262,7 @@ private fun NotesSection(store: NotesStore) {
             Icon(
                 imageVector = if (editing) IconClose else IconPlus,
                 contentDescription = if (editing) "Закрыть" else "Новая заметка",
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(28.dp),
             )
         }
@@ -3362,11 +3369,22 @@ private val ACHIEVEMENT_IMAGES = listOf(
 private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>) {
     val items = achievementsFor(employee, schedule)
     val got = items.count { it.unlocked }
-    Text(
-        "Получено $got из ${items.size}",
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    DesignCard(padding = 14.dp, verticalSpacing = 10.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Прогресс достижений", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                "$got из ${items.size}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        ProgressBar(if (items.isEmpty()) 0f else got.toFloat() / items.size)
+    }
     // Не полученные достижения показываем бледными и без цвета.
     val grayFilter = remember {
         androidx.compose.ui.graphics.ColorFilter.colorMatrix(
@@ -3381,7 +3399,7 @@ private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>)
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(
-                    modifier = Modifier.size(width = 120.dp, height = 96.dp),
+                    modifier = Modifier.size(72.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
@@ -3390,7 +3408,7 @@ private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>)
                         contentScale = ContentScale.Fit,
                         colorFilter = if (a.unlocked) null else grayFilter,
                         alpha = if (a.unlocked) 1f else 0.5f,
-                        modifier = Modifier.size(width = 112.dp, height = 92.dp),
+                        modifier = Modifier.size(66.dp),
                     )
                 }
                 Column(
@@ -3461,7 +3479,7 @@ private fun AssetBlockCard(
             .drawBehind {
                 if (glass) {
                     drawLine(
-                        Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color(0x55FFFFFF), Color.Transparent)),
+                        Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.25f), Color(0x1AFFFFFF), Color.Transparent)),
                         Offset(20.dp.toPx(), 1.dp.toPx()),
                         Offset(size.width - 20.dp.toPx(), 1.dp.toPx()),
                         1.dp.toPx(),
@@ -3576,14 +3594,14 @@ private fun DesignCard(
                     .border(
                         1.dp,
                         Brush.verticalGradient(
-                            if (LocalGlassDark.current) listOf(Color(0x3DFFFFFF), Color(0x1FFFFFFF)) else listOf(Color.White.copy(alpha = 0.92f * cardAlpha), Color.White.copy(alpha = 0.28f * cardAlpha)),
+                            if (LocalGlassDark.current) listOf(Color(0x26FFFFFF), Color(0x12FFFFFF)) else listOf(Color.White.copy(alpha = 0.92f * cardAlpha), Color.White.copy(alpha = 0.28f * cardAlpha)),
                         ),
                         shape,
                     )
                     .drawBehind {
                         drawLine(
                             brush = Brush.horizontalGradient(
-                                listOf(Color.Transparent, Color.White.copy(alpha = if (glassDark) 0.2f else 0.95f), Color.Transparent),
+                                listOf(Color.Transparent, Color.White.copy(alpha = if (glassDark) 0f else 0.65f), Color.Transparent),
                             ),
                             start = Offset(24.dp.toPx(), 1.dp.toPx()),
                             end = Offset(size.width - 24.dp.toPx(), 1.dp.toPx()),
