@@ -28,7 +28,7 @@ class AppSettings(context: Context) {
         get() = prefs.getString(K_SCHEDULE, "") ?: ""
         set(value) = prefs.edit().putString(K_SCHEDULE, value).apply()
 
-    /** Фамилия и имя выбранного сотрудника, чтобы открыть его при следующем запуске. */
+    /** Ключ «магазин + ФИО» выбранного сотрудника. Старые значения по ФИО мигрируют при загрузке. */
     var selectedEmployee: String?
         get() = prefs.getString(K_SELECTED, null)
         set(value) = prefs.edit().putString(K_SELECTED, value).apply()
@@ -103,7 +103,7 @@ class AppSettings(context: Context) {
         get() = prefs.getInt(K_CARD_ALPHA, 100)
         set(value) = prefs.edit().putInt(K_CARD_ALPHA, value).apply()
 
-    /** Последние известные «Текущая ЗП» по сотрудникам, для поиска изменений. */
+    /** Последние значения по ключу «магазин + ФИО»; старые ключи по ФИО читаются один раз после обновления. */
     var lastValues: Map<String, Double>
         get() {
             val obj = try {
