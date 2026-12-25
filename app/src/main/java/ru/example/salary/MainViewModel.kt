@@ -116,17 +116,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun restoreSelection(employees: List<Employee>) {
-        val name = settings.selectedEmployee ?: return
-        val employee = employees.find { it.name == name } ?: return
+        val key = settings.selectedEmployee ?: return
+        val employee = employees.find { it.id == key }
+            ?: employees.find { it.name == key }?.also { settings.selectedEmployee = it.id }
+            ?: return
         _state.update {
-            it.copy(selected = employee, earnings = dailyEarnings(snapshots.history(name)))
+            it.copy(selected = employee, earnings = dailyEarnings(snapshots.history(employee)))
         }
-        restoreScheduleFromCache(name)
+        restoreScheduleFromCache(employee)
     }
 
     /** Показывает последний сохранённый график, пока не получен свежий (или если сети нет). */
-    private fun restoreScheduleFromCache(name: String) {
-        val cached = ScheduleCache.load(getApplication(), name) ?: return
+    private fun restoreScheduleFromCache(employee: Employee) {
+        val cached = ScheduleCache.load(getApplication(), employee.id)
+            ?: ScheduleCache.load(getApplication(), employee.name)
+            ?: return
         val now = YearMonth.now(ZoneId.systemDefault())
         val current = cached.days.filter { YearMonth.from(it.date) == now }
         val next = cached.days.filter { YearMonth.from(it.date) == now.plusMonths(1) }
@@ -148,7 +152,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Загружает график выбранного сотрудника за текущий месяц. Без ссылки или сотрудника — пусто. */
     fun loadSchedule() {
         val current = _state.value
-        val name = current.selected?.name
+        val selectedEmployee = current.selected
+        val name = selectedEmployee?.name
         val url = SheetRepository.exportUrl(current.scheduleLink)
         if (name == null || url == null) {
             _state.update {
@@ -178,7 +183,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             result.onSuccess { (days, next) ->
-                if (days.isNotEmpty()) ScheduleCache.save(getApplication(), name, days + next)
+                if (days.isNotEmpty()) selectedEmployee?.let {
+                    ScheduleCache.save(getApplication(), it.id, days + next)
+                }
                 _state.update {
                     it.copy(
                         schedule = days,
@@ -195,7 +202,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         scheduleError = e.message ?: "Не удалось загрузить график",
                     )
                 }
-                restoreScheduleFromCache(name)
+                selectedEmployee?.let(::restoreScheduleFromCache)
             }
         }
     }
@@ -307,9 +314,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             result.onSuccess { fetched ->
                 // Выбранный сотрудник: с экрана или из сохранённого при прошлом запуске.
-                val savedName = _state.value.selected?.name ?: settings.selectedEmployee
-                val selected = savedName?.let { name -> fetched.employees.find { it.name == name } }
-                settings.selectedEmployee = selected?.name
+                val savedKey = _state.value.selected?.id ?: settings.selectedEmployee
+                val selected = savedKey?.let { key ->
+                    fetched.employees.find { it.id == key } ?: fetched.employees.find { it.name == key }
+                }
+                settings.selectedEmployee = selected?.id
 
                 _state.update {
                     it.copy(
@@ -319,7 +328,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         employees = fetched.employees,
                         dataTime = System.currentTimeMillis(),
                         selected = selected,
-                        earnings = selected?.let { e -> dailyEarnings(snapshots.history(e.name)) }
+                        earnings = selected?.let { e -> dailyEarnings(snapshots.history(e)) }
                             ?: emptyList(),
                     )
                 }
@@ -346,17 +355,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun select(employee: Employee) {
-        settings.selectedEmployee = employee.name
+        settings.selectedEmployee = employee.id
         _state.update {
-            it.copy(selected = employee, earnings = dailyEarnings(snapshots.history(employee.name)))
+            it.copy(selected = employee, earnings = dailyEarnings(snapshots.history(employee)))
         }
         SalaryWidget.updateAll(getApplication())
     }
 
     /** Премии по категориям за день выбранного сотрудника, либо null, если снимка нет. */
     fun dayPremiums(date: LocalDate): Map<String, Double>? {
-        val name = _state.value.selected?.name ?: return null
-        return dailyPremiums(snapshots.premiumHistory(name), date)
+        val employee = _state.value.selected ?: return null
+        return dailyPremiums(snapshots.premiumHistory(employee), date)
     }
 
     fun clearSelection() {
