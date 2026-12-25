@@ -399,8 +399,8 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
     )
     val scheme = if (glass) DesignGlass.copy(
         primary = lightScheme.primary,
-        primaryContainer = lightScheme.primaryContainer,
-        onPrimaryContainer = lightScheme.onPrimaryContainer,
+        primaryContainer = Color(0xFF65320D),
+        onPrimaryContainer = Color(0xFFFFE6D1),
         outline = lightScheme.outline,
         surface = if (state.cardColor != 0) Color(state.cardColor).copy(alpha = 0.88f) else DesignGlass.surface,
         onSurface = DesignGlass.onSurface,
@@ -1302,15 +1302,15 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     "DNS",
                     style = MaterialTheme.typography.titleLarge.copy(shadow = if (glass) null else HeaderTextShadow),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                    color = if (glass) Color(0xFF344154) else Color.White,
+                    color = if (glass) Color(0xFFF5F5F7) else Color.White,
                 )
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 8.dp)
                         .size(1.dp, 16.dp)
-                        .background(if (glass) Color(0x558A9AB0) else Color.White.copy(alpha = 0.6f)),
+                        .background(if (glass) Color(0x55FFFFFF) else Color.White.copy(alpha = 0.6f)),
                 )
-                Text("Зарплата", style = MaterialTheme.typography.titleLarge.copy(shadow = if (glass) null else HeaderTextShadow), color = if (glass) Color(0xFF344154) else Color.White)
+                Text("Зарплата", style = MaterialTheme.typography.titleLarge.copy(shadow = if (glass) null else HeaderTextShadow), color = if (glass) Color(0xFFF5F5F7) else Color.White)
             }
             Box(modifier = Modifier.weight(1f))
         }
