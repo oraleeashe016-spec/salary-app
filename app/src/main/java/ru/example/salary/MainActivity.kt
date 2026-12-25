@@ -24,6 +24,7 @@ import android.os.Build
 import android.app.TimePickerDialog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -325,6 +326,7 @@ private fun appColorScheme(dark: Boolean, accent: Int, card: Int, text: Int): Co
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent { SalaryRoot() }
     }
 }
@@ -385,14 +387,13 @@ private fun GlassBackdrop() {
                 center = Offset(w * x, h * y),
             )
         }
-        // Насыщенные мягкие световые пятна, как на обоях iOS: их цвет просвечивает
-        // сквозь полупрозрачные карточки и создаёт настоящий эффект Liquid Glass.
-        glow(Color(0x665AC8FA), 0.06f, 0.08f, 1.05f)
-        glow(Color(0x525E5CE6), 0.98f, 0.24f, 0.95f)
-        glow(Color(0x4DAF52DE), 0.92f, 0.62f, 0.88f)
-        glow(Color(0x42FF2D55), 0.08f, 0.78f, 0.86f)
-        glow(Color(0x4D5AC8FA), 0.88f, 0.95f, 0.85f)
-        glow(Color(0x3830D158), 0.48f, 0.45f, 0.72f)
+        // Мягкие пастельные световые поля преимущественно у краёв экрана: стекло
+        // переливается, но под текстом и цифрами не остаётся мутных цветных разводов.
+        glow(Color(0x4D5AC8FA), 0.02f, 0.06f, 0.95f)
+        glow(Color(0x3D5E5CE6), 1.02f, 0.16f, 0.88f)
+        glow(Color(0x36AF52DE), 1.04f, 0.56f, 0.80f)
+        glow(Color(0x33FF9F0A), 0.02f, 0.94f, 0.80f)
+        glow(Color(0x3D5AC8FA), 0.96f, 0.96f, 0.85f)
     }
 }
 
@@ -417,6 +418,19 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
         onBackground = if (state.textColor != 0) lightScheme.onBackground else DesignGlass.onBackground,
         onSurfaceVariant = if (state.textColor != 0) lightScheme.onSurfaceVariant else DesignGlass.onSurfaceVariant,
     ) else appColorScheme(dark, state.accentColor, state.cardColor, state.textColor)
+    // Прозрачные системные панели и правильный цвет иконок часов/навигации под текущую тему.
+    val localView = androidx.compose.ui.platform.LocalView.current
+    val barsDarkIcons = !dark
+    androidx.compose.runtime.SideEffect {
+        val activity = localView.context as? android.app.Activity
+        if (activity != null) {
+            activity.window.statusBarColor = android.graphics.Color.TRANSPARENT
+            activity.window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            val controller = androidx.core.view.WindowCompat.getInsetsController(activity.window, localView)
+            controller.isAppearanceLightStatusBars = barsDarkIcons
+            controller.isAppearanceLightNavigationBars = barsDarkIcons
+        }
+    }
     MaterialTheme(colorScheme = scheme, typography = if (glass) GlassTypography else SalaryTypography) {
         CompositionLocalProvider(
             LocalCardAlpha provides state.cardAlpha / 100f,
@@ -578,7 +592,10 @@ private fun MainScreen(
         previous = null
         state.employees.firstOrNull { it.name == name }?.let(vm::select)
     }
-    Scaffold(containerColor = Color.Transparent) { padding ->
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+    ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -1295,7 +1312,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     ambientColor = if (glass) Color(0x143C465A) else Color(0x44FF7900),
                     spotColor = if (glass) Color(0x183C465A) else Color(0x33FF7900),
                 )
-                .background(if (glass) Color(0xF7FFFFFF) else Color.White, CircleShape)
+                .background(if (glass) Color.White.copy(alpha = 0.62f) else Color.White, CircleShape)
                 .then(if (glass) Modifier.border(1.dp, Color.White, CircleShape) else Modifier)
                 .onGloballyPositioned { bellOrigin = it.boundsInWindow().center }
                 .clickable { showNotifications = true },
@@ -1325,8 +1342,14 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
-                .background(Color.White, CircleShape)
+                .shadow(
+                    elevation = if (glass) 4.dp else 6.dp,
+                    shape = CircleShape,
+                    ambientColor = if (glass) Color(0x143C465A) else Color(0x33000000),
+                    spotColor = if (glass) Color(0x183C465A) else Color(0x4D000000),
+                )
+                .background(if (glass) Color.White.copy(alpha = 0.62f) else Color.White, CircleShape)
+                .then(if (glass) Modifier.border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape) else Modifier)
                 .clickable { onChangeEmployee() },
             contentAlignment = Alignment.Center,
         ) {
@@ -1424,7 +1447,10 @@ private fun SettingsScreen(state: UiState, vm: MainViewModel, onBack: () -> Unit
     val currentPage = SETTINGS_PAGES.firstOrNull { it.key == page }
     val back: () -> Unit = if (currentPage == null) onBack else openMenu
 
-    Scaffold(containerColor = Color.Transparent) { padding ->
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+    ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -1926,7 +1952,10 @@ private fun PremiumScreen(
         .filter { !it.name.startsWith("Фикс") && it.name != "Премия Общая" }
         .sortedByDescending { it.amount }
 
-    Scaffold(containerColor = Color.Transparent) { padding ->
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+    ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -2264,7 +2293,13 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(10.dp, shape, clip = false, ambientColor = Color(0x33FF7900), spotColor = Color(0x55FF7900))
+            .shadow(
+                if (LocalGlassTheme.current) 14.dp else 10.dp,
+                shape,
+                clip = false,
+                ambientColor = if (LocalGlassTheme.current) Color(0x123C465A) else Color(0x33FF7900),
+                spotColor = if (LocalGlassTheme.current) Color(0x1A3C465A) else Color(0x55FF7900),
+            )
             .clip(shape)
             .background(
                 if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xB8FFFFFF), Color(0x99EFF4FB), Color(0xA8FFFFFF)))
@@ -2344,26 +2379,27 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .shadow(
-                            3.dp,
-                            RoundedCornerShape(16.dp),
-                            ambientColor = Color(0x0D3C465A),
-                            spotColor = Color(0x123C465A),
-                        )
                         .clip(RoundedCornerShape(16.dp))
                         .background(
                             androidx.compose.ui.graphics.Brush.linearGradient(
                                 when {
                                     LocalGlassTheme.current -> listOf(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.09f),
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.04f),
+                                        Color.White.copy(alpha = 0.68f),
+                                        Color.White.copy(alpha = 0.52f),
                                     )
                                     isDarkPalette() -> listOf(Color(0xFF3A2A1C), Color(0xFF4A3220))
                                     else -> listOf(Color(0xFFFFF4EB), Color(0xFFFFDCBA))
                                 },
                             ),
                         )
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                        .then(
+                            if (LocalGlassTheme.current) Modifier.border(
+                                0.7.dp,
+                                Color.White.copy(alpha = 0.7f),
+                                RoundedCornerShape(16.dp),
+                            ) else Modifier,
+                        )
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -2416,10 +2452,10 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                     )
                     Box(
                         modifier = Modifier
-                            .size(30.dp)
+                            .size(32.dp)
                             .clip(RoundedCornerShape(50))
                             .background(
-                                if (isToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                if (isToday) MaterialTheme.colorScheme.primary
                                 else Color.Transparent
                             ),
                         contentAlignment = Alignment.Center,
@@ -2428,23 +2464,26 @@ private fun ScheduleBlock(schedule: List<ScheduleDay>, nextSchedule: List<Schedu
                             "${date.dayOfMonth}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (isToday) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                            color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            color = if (isToday) Color.White else MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(24.dp)
-                            // Тень на внешнем блоке без обрезки: иначе на устройстве рисуется квадрат.
-                            .shadow(3.dp, RoundedCornerShape(8.dp), ambientColor = Color(0x44000000), spotColor = Color(0x55000000)),
+                            .height(26.dp)
+                            // В Glass без тёмных теней: они давали мутные пятна сквозь прозрачность.
+                            .then(
+                                if (LocalGlassTheme.current) Modifier
+                                else Modifier.shadow(3.dp, RoundedCornerShape(8.dp), ambientColor = Color(0x44000000), spotColor = Color(0x55000000)),
+                            ),
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(
-                                        if (LocalGlassTheme.current) Color(0xB8E5EDF7) else MaterialTheme.colorScheme.surfaceVariant,
-                                        RoundedCornerShape(8.dp),
+                                        if (LocalGlassTheme.current) Color.White.copy(alpha = 0.62f) else MaterialTheme.colorScheme.surfaceVariant,
+                                        RoundedCornerShape(10.dp),
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -2493,7 +2532,7 @@ private fun ColumnScope.EmployeeDetails(
                             if (LocalGlassTheme.current) Modifier
                                 .background(
                                     Brush.linearGradient(
-                                        listOf(Color(0xD1FFFFFF), Color(0xB8FFFFFF), Color(0xC2F5F8FF)),
+                                        listOf(Color(0xCCFFFFFF), Color(0xB8FFFFFF), Color(0xC2F5F8FF)),
                                         start = Offset.Zero,
                                         end = Offset(900f, 700f),
                                     ),
@@ -2565,7 +2604,7 @@ private fun ColumnScope.EmployeeDetails(
                         Text(
                             employee.currentPay.rub(),
                             modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 28.sp),
+                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp),
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
@@ -2598,7 +2637,7 @@ private fun ColumnScope.EmployeeDetails(
                     )
                     .clip(shape)
                     .background(
-                        if (LocalGlassTheme.current) Brush.linearGradient(listOf(Color(0xB0FFFFFF), Color(0x80FFFFFF)))
+                        if (LocalGlassTheme.current) Brush.linearGradient(listOf(Color(0xC4FFFFFF), Color(0xA6FFFFFF)))
                         else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                         shape,
                     )
@@ -2699,7 +2738,10 @@ private fun DayScreen(
     premiums: Map<String, Double>?,
     onBack: () -> Unit,
 ) {
-    Scaffold(containerColor = Color.Transparent) { padding ->
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+    ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -3365,7 +3407,7 @@ private fun AssetBlockCard(
             .clip(shape)
             .background(
                 if (LocalGlassTheme.current) Brush.linearGradient(
-                    listOf(Color(0xB0FFFFFF), Color(0x80FFFFFF)),
+                    listOf(Color(0xC4FFFFFF), Color(0xA6FFFFFF)),
                 ) else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                 shape,
             )
@@ -3461,8 +3503,8 @@ private fun DesignCard(
     val shape = RoundedCornerShape(28.dp)
     val glassBrush = Brush.verticalGradient(
         colors = listOf(
-            Color.White.copy(alpha = 0.66f * cardAlpha),
-            Color.White.copy(alpha = 0.44f * cardAlpha),
+            Color.White.copy(alpha = 0.78f * cardAlpha),
+            Color.White.copy(alpha = 0.64f * cardAlpha),
         ),
     )
     Column(
