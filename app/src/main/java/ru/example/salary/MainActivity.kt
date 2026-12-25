@@ -1121,40 +1121,84 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             sweep.animateTo(1f, tween(1400, easing = LinearEasing))
         }
     }
+    val glass = LocalGlassTheme.current
     val base = lerp(MaterialTheme.colorScheme.primary, Color.White, 0.15f)
     val end = MaterialTheme.colorScheme.primary
+    val headerShape = RoundedCornerShape(26.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
             .height(88.dp)
             .shadow(
-                    elevation = 14.dp,
-                    shape = RoundedCornerShape(24.dp),
-                    ambientColor = Color(0x66FF7900),
-                    spotColor = Color(0x80FF7900),
-                )
+                elevation = if (glass) 20.dp else 14.dp,
+                shape = headerShape,
+                ambientColor = if (glass) Color(0x33758DAE) else Color(0x66FF7900),
+                spotColor = if (glass) Color(0x22758DAE) else Color(0x80FF7900),
+            )
+            .clip(headerShape)
             .drawBehind {
-                val radius = CornerRadius(24.dp.toPx())
-                drawRoundRect(
-                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, end)),
-                    cornerRadius = radius,
-                )
-                drawRoundRect(brush = headerSheen(), cornerRadius = radius)
+                val radius = CornerRadius(26.dp.toPx())
+                if (glass) {
+                    drawRoundRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(Color(0xF5FFFFFF), Color(0xDDF7F9FD), Color(0xBFEAF0F8)),
+                            start = Offset(0f, 0f),
+                            end = Offset(size.width, size.height),
+                        ),
+                        cornerRadius = radius,
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color(0x66FFFFFF), Color(0x00FFFFFF)),
+                            center = Offset(size.width * 0.18f, size.height * 0.08f),
+                            radius = size.width * 0.72f,
+                        ),
+                        radius = size.width * 0.72f,
+                        center = Offset(size.width * 0.18f, size.height * 0.08f),
+                    )
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color.Transparent, Color(0x12A7BBD4))),
+                        cornerRadius = radius,
+                    )
+                    drawLine(
+                        brush = Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color(0x66FFFFFF), Color.Transparent)),
+                        start = Offset(24.dp.toPx(), 1.dp.toPx()),
+                        end = Offset(size.width - 24.dp.toPx(), 1.dp.toPx()),
+                        strokeWidth = 1.2.dp.toPx(),
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color(0x22FF6477), Color.Transparent),
+                            center = Offset(size.width * 0.92f, size.height * 0.9f),
+                            radius = size.width * 0.48f,
+                        ),
+                        radius = size.width * 0.48f,
+                        center = Offset(size.width * 0.92f, size.height * 0.9f),
+                    )
+                } else {
+                    drawRoundRect(brush = Brush.horizontalGradient(listOf(base, end)), cornerRadius = radius)
+                    drawRoundRect(brush = headerSheen(), cornerRadius = radius)
+                }
                 val p = sweep.value
                 if (p < 1f) {
-                    val c = size.width * (-0.4f + 1.8f * p)
+                    val centerX = size.width * (-0.4f + 1.8f * p)
                     val half = size.width * 0.35f
                     drawRoundRect(
-                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.5f), Color.Transparent),
-                            startX = c - half,
-                            endX = c + half,
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, Color.White.copy(alpha = if (glass) 0.78f else 0.5f), Color.Transparent),
+                            startX = centerX - half,
+                            endX = centerX + half,
                         ),
                         cornerRadius = radius,
                     )
                 }
             }
+            .then(if (glass) Modifier.border(
+                1.dp,
+                Brush.verticalGradient(listOf(Color.White, Color(0xCCFFFFFF), Color(0x5595A9C3))),
+                headerShape,
+            ) else Modifier)
             .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1174,18 +1218,18 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     val patronymic = nameParts.drop(2).joinToString(" ")
                     Text(
                         firstLine,
-                        style = MaterialTheme.typography.titleSmall.copy(shadow = HeaderTextShadow),
+                        style = MaterialTheme.typography.titleSmall.copy(shadow = if (glass) null else HeaderTextShadow),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        color = Color.White,
+                        color = if (glass) Color(0xFF344154) else Color.White,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                     if (patronymic.isNotEmpty()) {
                         Text(
                             patronymic,
-                            style = MaterialTheme.typography.titleSmall.copy(shadow = HeaderTextShadow),
+                            style = MaterialTheme.typography.titleSmall.copy(shadow = if (glass) null else HeaderTextShadow),
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            color = Color.White,
+                            color = if (glass) Color(0xFF344154) else Color.White,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
@@ -1193,7 +1237,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     Text(
                         "${selected.store} · ${selected.role}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = if (glass) Color(0xFF68788D) else Color.White.copy(alpha = 0.85f),
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
@@ -1205,25 +1249,26 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
             ) {
                 Text(
                     "DNS",
-                    style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow),
+                    style = MaterialTheme.typography.titleLarge.copy(shadow = if (glass) null else HeaderTextShadow),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                    color = Color.White,
+                    color = if (glass) Color(0xFF344154) else Color.White,
                 )
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 8.dp)
                         .size(1.dp, 16.dp)
-                        .background(Color.White.copy(alpha = 0.6f)),
+                        .background(if (glass) Color(0x558A9AB0) else Color.White.copy(alpha = 0.6f)),
                 )
-                Text("Зарплата", style = MaterialTheme.typography.titleLarge.copy(shadow = HeaderTextShadow), color = Color.White)
+                Text("Зарплата", style = MaterialTheme.typography.titleLarge.copy(shadow = if (glass) null else HeaderTextShadow), color = if (glass) Color(0xFF344154) else Color.White)
             }
             Box(modifier = Modifier.weight(1f))
         }
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
-                .background(Color.White, CircleShape)
+                .shadow(elevation = if (glass) 10.dp else 6.dp, shape = CircleShape, ambientColor = Color(0x33758DAE), spotColor = Color(0x22758DAE))
+                .background(if (glass) Color(0xDFFFFFFF) else Color.White, CircleShape)
+                .then(if (glass) Modifier.border(1.dp, Color.White, CircleShape) else Modifier)
                 .onGloballyPositioned { bellOrigin = it.boundsInWindow().center }
                 .clickable { showNotifications = true },
             contentAlignment = Alignment.Center,
@@ -2386,8 +2431,42 @@ private fun ColumnScope.EmployeeDetails(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
-                        // Фон блока из референса: волна оранжевого цвета, без текста.
-                        .paint(painterResource(R.drawable.bg_block_wave), contentScale = ContentScale.Crop, alpha = if (isDarkPalette()) 0f else 1f)
+                        .then(
+                            if (LocalGlassTheme.current) Modifier
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Color(0xF7FFFFFF), Color(0xDDF7F9FD), Color(0xC8FCEAF0), Color(0xDDF4F7FC)),
+                                        start = Offset.Zero,
+                                        end = Offset(900f, 700f),
+                                    ),
+                                    RoundedCornerShape(24.dp),
+                                )
+                                .drawBehind {
+                                    drawCircle(
+                                        brush = Brush.radialGradient(
+                                            listOf(Color(0x33FFB36C), Color.Transparent),
+                                            center = Offset(size.width * 0.88f, size.height * 0.2f),
+                                            radius = size.width * 0.58f,
+                                        ),
+                                        radius = size.width * 0.58f,
+                                        center = Offset(size.width * 0.88f, size.height * 0.2f),
+                                    )
+                                    drawRoundRect(
+                                        brush = Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color.Transparent, Color(0x12A8BCD4))),
+                                        cornerRadius = CornerRadius(24.dp.toPx()),
+                                    )
+                                }
+                                .border(
+                                    1.dp,
+                                    Brush.verticalGradient(listOf(Color.White, Color(0xDDFFFFFF), Color(0x779CB0C9))),
+                                    RoundedCornerShape(24.dp),
+                                )
+                            else Modifier.paint(
+                                painterResource(R.drawable.bg_block_wave),
+                                contentScale = ContentScale.Crop,
+                                alpha = if (isDarkPalette()) 0f else 1f,
+                            )
+                        )
                         .clickable { onOpenMonth() }
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -2452,14 +2531,34 @@ private fun ColumnScope.EmployeeDetails(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
-                    .shadow(3.dp, shape, clip = false)
+                    .shadow(
+                        if (LocalGlassTheme.current) 14.dp else 3.dp,
+                        shape,
+                        clip = false,
+                        ambientColor = if (LocalGlassTheme.current) Color(0x33758DAE) else Color.Unspecified,
+                        spotColor = if (LocalGlassTheme.current) Color(0x22758DAE) else Color.Unspecified,
+                    )
                     .clip(shape)
                     .background(
-                        if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xDFFFFFFF), Color(0xBFEAF1FA)))
+                        if (LocalGlassTheme.current) Brush.linearGradient(listOf(Color(0xEFFFFFFF), Color(0xCFEFF4FB), Color(0xDDFCEFF1)))
                         else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                         shape,
                     )
-                    .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Color.White, shape) else Modifier)
+                    .then(if (LocalGlassTheme.current) Modifier.border(
+                        1.dp,
+                        Brush.verticalGradient(listOf(Color.White, Color(0xCCFFFFFF), Color(0x669CB0C9))),
+                        shape,
+                    ) else Modifier)
+                    .drawBehind {
+                        if (LocalGlassTheme.current) {
+                            drawLine(
+                                Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color.Transparent)),
+                                Offset(20.dp.toPx(), 1.dp.toPx()),
+                                Offset(size.width - 20.dp.toPx(), 1.dp.toPx()),
+                                1.dp.toPx(),
+                            )
+                        }
+                    }
                     .clickable { onOpenPremiums() }
                     .padding(horizontal = 16.dp),
             ) {
@@ -3197,14 +3296,35 @@ private fun AssetBlockCard(
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .shadow(3.dp, shape, clip = false)
+            .shadow(
+                if (LocalGlassTheme.current) 14.dp else 3.dp,
+                shape,
+                clip = false,
+                ambientColor = if (LocalGlassTheme.current) Color(0x33758DAE) else Color.Unspecified,
+                spotColor = if (LocalGlassTheme.current) Color(0x22758DAE) else Color.Unspecified,
+            )
             .clip(shape)
             .background(
-                if (LocalGlassTheme.current) Brush.verticalGradient(listOf(Color(0xDFFFFFFF), Color(0xBFEAF1FA)))
-                else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
+                if (LocalGlassTheme.current) Brush.linearGradient(
+                    listOf(Color(0xEFFFFFFF), Color(0xCDEFF4FB), Color(0xD9FFFFFF)),
+                ) else SolidColor(MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)),
                 shape,
             )
-            .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Color.White.copy(alpha = 0.9f), shape) else Modifier)
+            .then(if (LocalGlassTheme.current) Modifier.border(
+                1.dp,
+                Brush.verticalGradient(listOf(Color.White, Color(0xCCFFFFFF), Color(0x669CB0C9))),
+                shape,
+            ) else Modifier)
+            .drawBehind {
+                if (LocalGlassTheme.current) {
+                    drawLine(
+                        Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color(0x55FFFFFF), Color.Transparent)),
+                        Offset(20.dp.toPx(), 1.dp.toPx()),
+                        Offset(size.width - 20.dp.toPx(), 1.dp.toPx()),
+                        1.dp.toPx(),
+                    )
+                }
+            }
             .padding(16.dp),
     ) {
         Column(
