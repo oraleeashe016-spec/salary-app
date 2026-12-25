@@ -189,7 +189,7 @@ private val DesignLight = lightColorScheme(
 )
 
 /** Тёмная тема: тот же оранжевый акцент, графитовые поверхности и светлый текст. */
-/** Полупрозрачная светлая палитра Glass в духе iOS. */
+/** Dark Crystal Glass: дымчатые графитовые поверхности, светлая типографика и оранжевые акценты. */
 private val DesignGlass = DesignLight.copy(
     background = Color(0xFF141519),
     surface = Color(0xD934353D),
@@ -403,9 +403,9 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
         onPrimaryContainer = lightScheme.onPrimaryContainer,
         outline = lightScheme.outline,
         surface = if (state.cardColor != 0) Color(state.cardColor).copy(alpha = 0.88f) else DesignGlass.surface,
-        onSurface = lightScheme.onSurface,
-        onBackground = lightScheme.onBackground,
-        onSurfaceVariant = lightScheme.onSurfaceVariant,
+        onSurface = DesignGlass.onSurface,
+        onBackground = DesignGlass.onBackground,
+        onSurfaceVariant = DesignGlass.onSurfaceVariant,
     ) else appColorScheme(dark, state.accentColor, state.cardColor, state.textColor)
     MaterialTheme(colorScheme = scheme, typography = SalaryTypography) {
         CompositionLocalProvider(
@@ -418,7 +418,7 @@ private fun SalaryRoot(vm: MainViewModel = viewModel()) {
                         .fillMaxSize()
                         .background(
                             if (glass) Brush.linearGradient(
-                                colors = listOf(Color(0xFFF8FAFF), Color(0xFFEAF0F8), Color(0xFFF4F2F8), Color(0xFFF7F9FD)),
+                                colors = listOf(Color(0xFF111217), Color(0xFF202127), Color(0xFF17191F), Color(0xFF0D0E12)),
                                 start = Offset.Zero,
                                 end = Offset(900f, 1700f),
                             ) else SolidColor(scheme.background),
@@ -921,7 +921,7 @@ private fun NotificationsContent(
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = "Закрыть",
-                    tint = Color(0xFF30343B),
+                    tint = if (LocalGlassTheme.current) Color(0xFFF5F5F7) else Color(0xFF30343B),
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -1220,7 +1220,7 @@ private fun HomeHeader(state: UiState, onChangeEmployee: () -> Unit) {
                     )
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(Color(0x22FF6477), Color.Transparent),
+                            listOf(Color(0x44FF7900), Color.Transparent),
                             center = Offset(size.width * 0.92f, size.height * 0.9f),
                             radius = size.width * 0.48f,
                         ),
@@ -1380,7 +1380,7 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                 .size(44.dp)
                 .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000))
                 .background(
-                    if (LocalGlassTheme.current) Color(0xDFFFFFFF) else Color.White,
+                    if (LocalGlassTheme.current) Color(0xD932343C) else Color.White,
                     CircleShape,
                 )
                 .then(if (LocalGlassTheme.current) Modifier.border(1.dp, Color.White, CircleShape) else Modifier)
@@ -1401,7 +1401,7 @@ private fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = nu
                     fontSize = if (title.length > 22) 19.sp else MaterialTheme.typography.titleLarge.fontSize,
                     shadow = HeaderTextShadow,
                 ),
-                color = if (LocalGlassTheme.current) Color(0xFF344154) else Color.White,
+                color = if (LocalGlassTheme.current) Color(0xFFF5F5F7) else Color.White,
                 maxLines = 1,
                 softWrap = false,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
