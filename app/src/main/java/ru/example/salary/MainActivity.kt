@@ -2960,6 +2960,123 @@ private fun IconTile(icon: ImageVector, color: Color, size: Dp = 40.dp) {
 }
 
 /** Разделы «График», «Выплаты», «Профиль» на данных выбранного сотрудника. */
+
+private fun shiftKind(code: String, isShift: Boolean): Int {
+    val norm = code.trim().uppercase().replace('І', 'I').replace('C', 'С')
+    return when {
+        norm in listOf("I", "1", "1С", "IС") -> 1
+        norm in listOf("II", "2", "2С", "IIС") -> 2
+        norm.startsWith("ПС") -> 3
+        isShift -> 4
+        else -> 0
+    }
+}
+
+@Composable
+private fun shiftKindColors(kind: Int): Pair<Color, Color> {
+    val darkGlass = LocalGlassDark.current
+    return when (kind) {
+        1 -> (if (darkGlass) Color(0x2664D2FF) else Color(0x1A007AFF)) to (if (darkGlass) Color(0xFF64D2FF) else Color(0xFF007AFF))
+        2 -> (if (darkGlass) Color(0x29BF5AF2) else Color(0x1A7C3AED)) to (if (darkGlass) Color(0xFFD58BFF) else Color(0xFF7C3AED))
+        3 -> (if (darkGlass) Color(0x262DD4BF) else Color(0x1A0D9488)) to (if (darkGlass) Color(0xFF5EEAD4) else Color(0xFF0D9488))
+        4 -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f) to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+}
+
+/** Полноценный календарь одного месяца с цветными кодами смен и выделением сегодняшнего дня. */
+@Composable
+private fun GlassMonthCalendar(title: String, days: List<ScheduleDay>) {
+    val today = LocalDate.now(ZoneId.systemDefault())
+    val ym = YearMonth.from(days.first().date)
+    val byDay = days.associateBy { it.date.dayOfMonth }
+    val leading = ym.atDay(1).dayOfWeek.value - 1
+    val total = ym.lengthOfMonth()
+    val rows = (leading + total + 6) / 7
+    val cells = mutableListOf<ScheduleDay?>()
+    repeat(leading) { cells.add(null) }
+    for (d in 1..total) cells.add(byDay[d])
+    while (cells.size < rows * 7) cells.add(null)
+
+    val weekNames = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+    val hours = days.sumOf { it.hours }
+    val shifts = days.count { it.hours > 0 }
+
+    DesignCard(padding = 13.dp, verticalSpacing = 10.dp) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                "$shifts смен · %.0f ч".format(hours),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                weekNames.forEachIndexed { i, wd ->
+                    Text(
+                        wd,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = if (i >= 5) Color(0xFFFF6F66) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            repeat(rows) { r ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for (c in 0 until 7) {
+                        val day = cells[r * 7 + c]
+                        if (day == null) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        } else {
+                            val kind = shiftKind(day.code, day.hours > 0)
+                            val (bg, fg) = shiftKindColors(kind)
+                            val isToday = day.date == today
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(bg)
+                                    .then(
+                                        if (isToday) Modifier.border(1.6.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(13.dp))
+                                        else Modifier,
+                                    )
+                                    .padding(top = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    "${day.date.dayOfMonth}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    day.code.ifBlank { "·" },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    color = fg,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
     val employee = state.selected
@@ -2975,95 +3092,80 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
     when (tab) {
         1 -> {
             val days = state.schedule
+            val nextDays = state.nextSchedule
             if (days.isEmpty()) {
                 DesignCard(padding = 16.dp) {
                     Text(
                         "График за этот месяц пока не загружен. Проверьте ссылку на таблицу графика в настройках.",
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             } else {
-                val total = days.sumOf { it.hours }
-                val shifts = days.count { it.hours > 0 }
-                val shiftColor = MaterialTheme.colorScheme.primary
-                val offColor = MaterialTheme.colorScheme.onSurfaceVariant
-                // Итог: часы и число смен, ниже полоска дней (оранжевый — смена, серый — выходной).
-                DesignCard(padding = 16.dp, verticalSpacing = 14.dp) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column {
-                            Text(
-                                "Часов за месяц",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = offColor,
-                            )
-                            Text(
-                                "%.0f ч".format(total),
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp),
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                "Смен",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = offColor,
-                            )
-                            Text(
-                                "$shifts",
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp),
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                color = shiftColor,
-                            )
-                        }
+                val curYm = YearMonth.from(days.first().date)
+                val nextYm = YearMonth.from(curYm.plusMonths(1))
+                val curTitle = ScheduleParser.sheetName(curYm).replaceFirstChar { it.uppercase() }
+                val nextTitle = ScheduleParser.sheetName(nextYm).replaceFirstChar { it.uppercase() }
+
+                // Два календаря подряд — текущий и следующий месяц видны сразу.
+                GlassMonthCalendar(curTitle, days)
+                if (nextDays.isNotEmpty()) {
+                    GlassMonthCalendar(nextTitle, nextDays)
+                } else {
+                    DesignCard(padding = 16.dp, verticalSpacing = 6.dp) {
+                        Text(nextTitle, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Text(
+                            "График на следующий месяц ещё не загружен в таблице — календарь появится автоматически после обновления данных.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        days.forEach { day ->
-                            val on = day.hours > 0
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                }
+
+                // Легенда с реальным временем смен из настроек пользователя.
+                DesignCard(padding = 14.dp, verticalSpacing = 10.dp) {
+                    Text(
+                        "Обозначения и время смен",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    )
+                    val legend = listOf(
+                        Triple(1, "I", "1-я смена · ${state.shift1Start}–${state.shift1End}"),
+                        Triple(2, "II", "2-я смена · ${state.shift2Start}–${state.shift2End}"),
+                        Triple(3, "ПС", "Полная · ${state.shiftPsStart}–${state.shiftPsEnd}"),
+                    )
+                    legend.forEach { (kind, badge, desc) ->
+                        val (bg, fg) = shiftKindColors(kind)
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(bg).padding(horizontal = 9.dp, vertical = 4.dp),
                             ) {
-                                Text(
-                                    day.date.dayOfWeek
-                                        .getDisplayName(java.time.format.TextStyle.SHORT, Locale.forLanguageTag("ru-RU"))
-                                        .take(2),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = offColor,
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                            CircleShape,
-                                        ),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        "${day.date.dayOfMonth}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = if (on) MaterialTheme.colorScheme.primary else offColor,
-                                    )
-                                }
+                                Text(badge, style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = fg)
                             }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(desc, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                         }
                     }
                 }
-                // Единый сгруппированный список в духе iOS вместо 30 отдельных карточек: легче читать и листать.
+
+                // Детализация по дням выбранного месяца — единым компактным списком.
+                var detailPage by rememberSaveable { mutableStateOf(0) }
+                val canSwitch = nextDays.isNotEmpty()
+                val activePage = if (canSwitch) detailPage.coerceIn(0, 1) else 0
+                if (canSwitch) {
+                    SegmentedRow(
+                        options = listOf(curTitle.substringBefore(" "), nextTitle.substringBefore(" ")),
+                        selected = activePage,
+                        onPick = { detailPage = it },
+                    )
+                }
+                val listDays = if (activePage == 1) nextDays else days
+                val offColor = MaterialTheme.colorScheme.onSurfaceVariant
                 DesignCard(padding = 6.dp, verticalSpacing = 0.dp) {
-                    days.forEachIndexed { index, day ->
+                    listDays.forEachIndexed { index, day ->
                         val on = day.hours > 0
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -3085,29 +3187,14 @@ private fun TabContent(tab: Int, state: UiState, onOpenSettings: () -> Unit) {
                                 }
                             }
                             if (on) {
-                                Text(
-                                    "%.0f ч".format(day.hours),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = offColor,
-                                )
+                                Text("%.0f ч".format(day.hours), style = MaterialTheme.typography.bodyMedium, color = offColor)
                             }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(
-                                        if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                    )
-                                    .padding(horizontal = 11.dp, vertical = 5.dp),
-                            ) {
-                                Text(
-                                    day.code,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                    color = if (on) MaterialTheme.colorScheme.primary else offColor,
-                                )
+                            val (bg, fg) = shiftKindColors(shiftKind(day.code, on))
+                            Box(modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                                Text(day.code, style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = fg)
                             }
                         }
-                        if (index < days.lastIndex) {
+                        if (index < listDays.lastIndex) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.6.dp)
                         }
                     }
@@ -3155,92 +3242,51 @@ private fun PaymentsTab(employee: Employee, schedule: List<ScheduleDay>) {
 private fun NotesSection(store: NotesStore) {
     var notes by remember { mutableStateOf(store.load()) }
     var draft by rememberSaveable { mutableStateOf("") }
-    var editing by rememberSaveable { mutableStateOf(false) }
-    // Область заметок занимает оставшийся экран, кнопка «+» висит в правом нижнем углу.
-    val areaHeight = (LocalConfiguration.current.screenHeightDp - 300).coerceAtLeast(240).dp
 
-    Box(modifier = Modifier.fillMaxWidth().height(areaHeight)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 72.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // Блок написания заметки открывается по кнопке «+».
-            if (editing) {
-                DesignCard(padding = 16.dp, verticalSpacing = 12.dp) {
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        label = { Text("Новая заметка") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 96.dp),
-                        minLines = 3,
-                        shape = RoundedCornerShape(16.dp),
-                    )
-                    Button(
-                        onClick = {
-                            val text = draft.trim()
-                            if (text.isNotEmpty()) {
-                                val now = System.currentTimeMillis()
-                                val updated = listOf(Note(now, text, now)) + notes
-                                notes = updated
-                                store.save(updated)
-                                draft = ""
-                                editing = false
-                            }
-                        },
-                        enabled = draft.isNotBlank(),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                    ) {
-                        Text("Сохранить", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Карточка быстрого создания всегда под рукой: без скрытых режимов редактирования.
+        DesignCard(padding = 14.dp, verticalSpacing = 10.dp) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                placeholder = { Text("Записать мысль, смену или вопрос по начислению…") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 76.dp),
+                minLines = 2,
+                shape = RoundedCornerShape(16.dp),
+            )
+            Button(
+                onClick = {
+                    val text = draft.trim()
+                    if (text.isNotEmpty()) {
+                        val now = System.currentTimeMillis()
+                        val updated = listOf(Note(now, text, now)) + notes
+                        notes = updated
+                        store.save(updated)
+                        draft = ""
                     }
-                }
-            }
-            notes.forEach { note ->
-                DesignCard(padding = 14.dp, verticalSpacing = 8.dp) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale("ru"))
-                                .format(java.util.Date(note.time)),
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            "Удалить",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.clickable {
-                                notes = notes.filter { it.id != note.id }
-                                store.save(notes)
-                            },
-                        )
-                    }
-                    Text(note.text, style = MaterialTheme.typography.bodyMedium)
-                }
+                },
+                enabled = draft.isNotBlank(),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+            ) {
+                Text("Добавить заметку", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             }
         }
 
-        // Пустой список: понятная подсказка в стеклянной карточке.
-        if (notes.isEmpty() && !editing) {
-            DesignCard(padding = 22.dp, verticalSpacing = 8.dp) {
+        if (notes.isEmpty()) {
+            DesignCard(padding = 22.dp, verticalSpacing = 6.dp) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text("Пока нет заметок", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Заметок пока нет", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                     Text(
-                        "Нажмите «+» в углу, чтобы записать детали смены или начисления",
+                        "Записывайте здесь важные моменты по сменам и премиям — всё хранится на телефоне",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -3249,22 +3295,46 @@ private fun NotesSection(store: NotesStore) {
             }
         }
 
-        // Оранжевая круглая кнопка «+» в правом нижнем углу.
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .size(56.dp)
-                .shadow(8.dp, CircleShape, ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                .clickable { editing = !editing },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (editing) IconClose else IconPlus,
-                contentDescription = if (editing) "Закрыть" else "Новая заметка",
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(28.dp),
-            )
+        // Заметки отображаются в общем потоке страницы: никакого двойного скролла.
+        notes.forEach { note ->
+            DesignCard(padding = 14.dp, verticalSpacing = 8.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        java.text.SimpleDateFormat("dd.MM.yyyy · HH:mm", java.util.Locale("ru"))
+                            .format(java.util.Date(note.time)),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable {
+                                val updated = notes.filter { it.id != note.id }
+                                notes = updated
+                                store.save(updated)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = IconClose,
+                            contentDescription = "Удалить заметку",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
+                Text(
+                    note.text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
     }
 }
@@ -3399,7 +3469,10 @@ private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>)
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(
-                    modifier = Modifier.size(72.dp),
+                    modifier = Modifier
+                        .size(70.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (a.unlocked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
@@ -3408,7 +3481,7 @@ private fun AchievementsSection(employee: Employee, schedule: List<ScheduleDay>)
                         contentScale = ContentScale.Fit,
                         colorFilter = if (a.unlocked) null else grayFilter,
                         alpha = if (a.unlocked) 1f else 0.5f,
-                        modifier = Modifier.size(66.dp),
+                        modifier = Modifier.size(58.dp),
                     )
                 }
                 Column(
