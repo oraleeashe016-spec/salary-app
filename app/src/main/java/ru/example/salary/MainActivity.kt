@@ -537,7 +537,37 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
         },
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
-        when (screen) {
+            AnimatedContent(
+                targetState = screen,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    val targetDetail = targetState != Screen.MAIN && targetState != Screen.SETTINGS
+                    val initDetail = initialState != Screen.MAIN && initialState != Screen.SETTINGS
+                    when {
+                        targetDetail && !initDetail -> (
+                            slideInHorizontally(tween(310, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(240))
+                        ) togetherWith (
+                            slideOutHorizontally(tween(290, easing = FastOutSlowInEasing)) { -it / 4 } + fadeOut(tween(220))
+                        )
+                        initDetail && !targetDetail -> (
+                            slideInHorizontally(tween(310, easing = FastOutSlowInEasing)) { -it / 3 } + fadeIn(tween(240))
+                        ) togetherWith (
+                            slideOutHorizontally(tween(290, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(200))
+                        )
+                        targetDetail && initDetail -> (
+                            slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it / 2 } + fadeIn(tween(240))
+                        ) togetherWith fadeOut(tween(200))
+                        else -> {
+                            val dir = if (targetState == Screen.SETTINGS) 1 else -1
+                            (fadeIn(tween(220)) + slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 5 * dir }) togetherWith
+                                (fadeOut(tween(170)) + slideOutHorizontally(tween(210, easing = FastOutSlowInEasing)) { -it / 5 * dir })
+                        }
+                    }
+                },
+                label = "screen-transition",
+            ) { targetScreen ->
+                Box(modifier = Modifier.fillMaxSize()) {
+        when (targetScreen) {
             Screen.MAIN -> MainScreen(
                 state = state,
                 vm = vm,
@@ -608,6 +638,8 @@ fun SalaryScreen(vm: MainViewModel = viewModel()) {
                 }
             }
         }
+            }
+        }
         }
     }
 }
@@ -655,41 +687,56 @@ private fun MainScreen(
                     vm.clearSelection()
                 },
             )
-            if (tab != 0) {
-                // Вкладки прокручиваются целиком, иначе длинный список графика не листается.
+            // Шапка сотрудника остаётся неподвижной; плавно перетекает только тело выбранной вкладки.
+            AnimatedContent(
+                targetState = tab,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (fadeIn(tween(230)) + slideInHorizontally(tween(290, easing = FastOutSlowInEasing)) { it / 4 * dir }) togetherWith
+                        (fadeOut(tween(170)) + slideOutHorizontally(tween(240, easing = FastOutSlowInEasing)) { -it / 4 * dir })
+                },
+                label = "main-tab-content",
+            ) { targetTab ->
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    TabContent(tab = tab, state = state, onOpenSettings = onOpenSettings)
+                    if (targetTab != 0) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            TabContent(tab = targetTab, state = state, onOpenSettings = onOpenSettings)
+                        }
+                    } else {
+                        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        val selected = state.selected
+                        if (selected == null) {
+                            EmployeePicker(
+                                employees = state.employees,
+                                onPick = { employee ->
+                                    previous = null
+                                    vm.select(employee)
+                                },
+                            )
+                        } else {
+                            EmployeeDetails(
+                                employee = selected,
+                                earnings = state.earnings,
+                                dataTime = state.dataTime,
+                                offline = state.offline,
+                                onOpenPremiums = onOpenPremiums,
+                                onOpenMonth = onOpenMonth,
+                                schedule = state.schedule,
+                                nextSchedule = state.nextSchedule,
+                                onBack = vm::clearSelection,
+                            )
+                        }
+                    }
                 }
-                return@Column
-            }
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-            val selected = state.selected
-            if (selected == null) {
-                EmployeePicker(
-                    employees = state.employees,
-                    onPick = { employee ->
-                        previous = null
-                        vm.select(employee)
-                    },
-                )
-            } else {
-                EmployeeDetails(
-                    employee = selected,
-                    earnings = state.earnings,
-                    dataTime = state.dataTime,
-                    offline = state.offline,
-                    onOpenPremiums = onOpenPremiums,
-                    onOpenMonth = onOpenMonth,
-                    schedule = state.schedule,
-                    nextSchedule = state.nextSchedule,
-                    onBack = vm::clearSelection,
-                )
             }
         }
     }
@@ -706,7 +753,19 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
     )
     val glass = LocalGlassTheme.current
     val shape = RoundedCornerShape(32.dp)
-    Row(
+
+    // Положение скользящей «пилюли» индикатора (с плавной пружиной).
+    val pillPos by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = selected.toFloat(),
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+        ),
+        label = "bottom-pill-pos",
+    )
+    var innerWidth by remember { mutableStateOf(0) }
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 12.dp)
@@ -732,35 +791,78 @@ private fun BottomNav(selected: Int, onPick: (Int) -> Unit) {
                     shape,
                 ) else Modifier,
             )
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(6.dp)
+            .onSizeChanged { size -> innerWidth = size.width },
     ) {
-        items.forEachIndexed { index, (label, icon) ->
-            val active = index == selected
-            val tint = if (active) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant
-            Column(
+        // Скользящий фон активной вкладки: ровно 1/4 ширины панели, ездит по сетке 25%.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.25f)
+                .height(58.dp)
+                .graphicsLayer {
+                    translationX = pillPos * (innerWidth / 4f)
+                },
+        ) {
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(58.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(
-                        if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                        else Color.Transparent,
-                    )
-                    .clickable { onPick(index) },
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
-                    color = tint,
-                    maxLines = 1,
+                    .fillMaxSize()
+                    .padding(horizontal = 2.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = if (glass) 0.16f else 0.14f)),
+            )
+        }
+
+        Row(modifier = Modifier.fillMaxWidth()) {
+            items.forEachIndexed { index, (label, icon) ->
+                val active = index == selected
+                val tint by androidx.compose.animation.animateColorAsState(
+                    targetValue = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = tween(250),
+                    label = "bottom-tab-tint",
                 )
+                val iconScale by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (active) 1.08f else 1f,
+                    animationSpec = androidx.compose.animation.core.spring(
+                        dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+                        stiffness = androidx.compose.animation.core.Spring.StiffnessMedium,
+                    ),
+                    label = "bottom-icon-scale",
+                )
+                val iconLift by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (active) -3f else 0f,
+                    animationSpec = tween(250),
+                    label = "bottom-icon-lift",
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(58.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .clickable { onPick(index) },
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        icon,
+                        contentDescription = label,
+                        tint = tint,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                                translationY = iconLift
+                            },
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+                        color = tint,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
